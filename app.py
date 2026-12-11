@@ -2626,6 +2626,7 @@ def create_app(config_class=Config):
 def _bootstrap_cloud_database_if_empty(flask_app):
     """Safely initialize schema and sample showcase data on an empty PaaS database when AUTO_INIT_DB=true."""
     from datetime import date, timedelta
+    os.makedirs(flask_app.instance_path, exist_ok=True)
     with flask_app.app_context():
         db.create_all()
         if User.query.count() > 0:

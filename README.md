@@ -1,6 +1,12 @@
 # AcademicCloud — Cloud-Based Student Academic Management System
 
-A multi-user university ERP portal built with **Python Flask**, **Flask-SQLAlchemy**, **PyMySQL**, **MySQL 8.0**, and responsive **Bootstrap 5**, designed to run seamlessly on your local Windows laptop with zero mandatory cloud runtime costs (optional private Amazon S3 file storage supported in production).
+A multi-user university ERP portal built with **Python Flask**, **Flask-SQLAlchemy**, **PyMySQL**, **MySQL 8.0**, and responsive **Bootstrap 5**, designed to run seamlessly locally or on cloud PaaS platforms (Render, Railway, AWS).
+
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/sriram912/2520030218_cloud)
+
+- **Architecture Diagrams**: [Overall AWS & Application Architecture](documentation/final-report/architecture_diagrams/architecture_diagrams.md)
+- **Database ER Diagram**: [11-Table Schema & Relationships](documentation/final-report/database_er_diagram/database_er_diagram.md)
+- **Test Verification Matrix**: [Automated & Security Tests](documentation/final-report/testing_documentation/test_matrix.md)
 
 ---
 

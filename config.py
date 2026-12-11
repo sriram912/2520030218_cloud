@@ -91,7 +91,10 @@ class Config:
     # SQLAlchemy Engine Configurations (avoid MySQL pool args when running SQLite demo mode)
     SQLALCHEMY_TRACK_MODIFICATIONS = False
     if SQLALCHEMY_DATABASE_URI.startswith("sqlite"):
-        SQLALCHEMY_ENGINE_OPTIONS = {"pool_pre_ping": True}
+        SQLALCHEMY_ENGINE_OPTIONS = {
+            "pool_pre_ping": True,
+            "connect_args": {"timeout": 30, "check_same_thread": False}
+        }
     else:
         SQLALCHEMY_ENGINE_OPTIONS = {
             "pool_size": 10,
