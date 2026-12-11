@@ -1,0 +1,156 @@
+{% extends "base.html" %}
+
+{% block title %}AcademicCloud | University Student Academic Management Portal{% endblock %}
+{% block page_heading %}University Overview{% endblock %}
+
+{% set landing_body %}
+<!-- Hero Banner (AcademicCloud University ERP Branding) -->
+<div class="erp-card p-4 p-lg-5 mb-4 border-0" style="background-color: #292943; color: #ffffff;">
+    <div class="row align-items-center g-4">
+        <div class="col-lg-8">
+            <span class="badge fw-semibold px-3 py-2 rounded-pill mb-3" style="background-color: rgba(19, 196, 232, 0.16); color: #13C4E8; border: 1px solid rgba(19, 196, 232, 0.3);">
+                <i class="bi bi-shield-lock-fill me-1"></i> AcademicCloud University ERP
+            </span>
+            <h1 class="display-6 fw-bold text-white mb-2">Smart Academic Management. Connected Learning.</h1>
+            <p class="text-light opacity-75 mb-4">
+                Unified university academic ERP for real-time attendance tracking, internal marks analytics, assignment submissions, and automated faculty-student course matching.
+            </p>
+            <div class="d-flex flex-wrap gap-2">
+                {% if current_user %}
+                    <a href="{% if current_user.role == 'Admin' %}/admin/dashboard{% elif current_user.role == 'Faculty' %}/faculty/dashboard{% else %}/student/dashboard{% endif %}" class="btn btn-primary fw-semibold px-4 py-2">
+                        <i class="bi bi-speedometer2 me-1"></i> Open {{ current_user.role }} Dashboard
+                    </a>
+                    <a href="/profile" class="btn btn-outline-light fw-semibold px-4 py-2">
+                        <i class="bi bi-person-circle me-1"></i> My Profile
+                    </a>
+                {% else %}
+                    <a href="/login" class="btn btn-light fw-semibold px-4 py-2" style="color: #292943;">
+                        <i class="bi bi-box-arrow-in-right me-1"></i> Portal Login
+                    </a>
+                    <a href="/register" class="btn btn-outline-light fw-semibold px-4 py-2">
+                        <i class="bi bi-person-plus me-1"></i> Student Registration
+                    </a>
+                {% endif %}
+            </div>
+        </div>
+        <div class="col-lg-4">
+            <div class="row g-2">
+                <div class="col-6">
+                    <div class="p-3 rounded-3" style="background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.1);">
+                        <div class="small fw-semibold" style="color: #13C4E8;">STUDENTS</div>
+                        <div class="fs-3 fw-bold text-white">{{ stats.students }}</div>
+                    </div>
+                </div>
+                <div class="col-6">
+                    <div class="p-3 rounded-3" style="background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.1);">
+                        <div class="small fw-semibold" style="color: #13C4E8;">FACULTY</div>
+                        <div class="fs-3 fw-bold text-white">{{ stats.faculty }}</div>
+                    </div>
+                </div>
+                <div class="col-6">
+                    <div class="p-3 rounded-3" style="background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.1);">
+                        <div class="small fw-semibold" style="color: #13C4E8;">COURSES</div>
+                        <div class="fs-3 fw-bold text-white">{{ stats.courses }}</div>
+                    </div>
+                </div>
+                <div class="col-6">
+                    <div class="p-3 rounded-3" style="background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.1);">
+                        <div class="small fw-semibold" style="color: #FFC107;">ASSIGNMENTS</div>
+                        <div class="fs-3 fw-bold text-white">{{ stats.assignments }}</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Role Portals Grid (Matches Reference Icon Cards Style) -->
+<div class="row g-4 mb-4">
+    <div class="col-md-4">
+        <div class="erp-card erp-card-hover p-4 h-100 d-flex flex-column text-center">
+            <div class="hero-stat-icon circle-cyan mb-3"><i class="bi bi-mortarboard-fill"></i></div>
+            <h5 class="fw-bold mb-1">Student Portal</h5>
+            <small class="text-muted mb-2">Self-Registration &amp; Academics</small>
+            <p class="text-muted small mb-3">
+                Register directly with course enrollment, view your matched faculty, monitor 75% attendance alerts, review marks, and submit coursework.
+            </p>
+            <div class="mt-auto d-flex gap-2">
+                <a href="/register" class="btn btn-outline-primary btn-sm flex-fill fw-semibold">Register</a>
+                <a href="/login?role=Student" class="btn btn-primary btn-sm flex-fill fw-semibold">Student Login</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="erp-card erp-card-hover p-4 h-100 d-flex flex-column text-center">
+            <div class="hero-stat-icon circle-blue mb-3"><i class="bi bi-person-badge-fill"></i></div>
+            <h5 class="fw-bold mb-1">Faculty Portal</h5>
+            <small class="text-muted mb-2">Assigned Course Management</small>
+            <p class="text-muted small mb-3">
+                Manage assigned subjects, record daily attendance with bulk controls, enter internal assessment scores, and review student submissions.
+            </p>
+            <div class="mt-auto">
+                <a href="/login?role=Faculty" class="btn btn-outline-primary btn-sm w-100 fw-semibold">Faculty Login</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="erp-card erp-card-hover p-4 h-100 d-flex flex-column text-center">
+            <div class="hero-stat-icon circle-green mb-3"><i class="bi bi-shield-lock-fill"></i></div>
+            <h5 class="fw-bold mb-1">Admin Console</h5>
+            <small class="text-muted mb-2">Allocations &amp; Governance</small>
+            <p class="text-muted small mb-3">
+                Provision faculty accounts, create university courses, assign faculty to courses, review enrollments, and manage account security.
+            </p>
+            <div class="mt-auto">
+                <a href="/login?role=Admin" class="btn btn-erp-navy btn-sm w-100">Admin Login</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Live Academic Course Catalog -->
+<div class="erp-card p-4">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+        <div>
+            <h5 class="fw-bold mb-0"><i class="bi bi-book-half text-primary me-2"></i>Active University Course Catalog</h5>
+            <small class="text-muted">Students are matched automatically to assigned faculty upon enrollment</small>
+        </div>
+        <a href="/register" class="btn btn-sm btn-outline-primary fw-semibold">Enroll During Registration</a>
+    </div>
+    <div class="table-responsive">
+        <table class="table erp-table mb-0">
+            <thead>
+                <tr>
+                    <th>Course Code</th>
+                    <th>Course Title</th>
+                    <th>Assigned Faculty</th>
+                    <th>Department</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for c in courses %}
+                <tr>
+                    <td><span class="code-pill">{{ c.course_code }}</span></td>
+                    <td class="fw-semibold">{{ c.course_name }}</td>
+                    <td>
+                        {% if c.assigned_faculty and c.assigned_faculty.user %}
+                            <span class="fw-medium">{{ c.assigned_faculty.user.name }}</span>
+                        {% else %}
+                            <span class="badge bg-warning-subtle text-warning">Faculty assignment pending</span>
+                        {% endif %}
+                    </td>
+                    <td class="text-muted small">
+                        {{ c.assigned_faculty.department if c.assigned_faculty else '-' }}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endset %}
+
+{% block content %}{{ landing_body }}{% endblock %}
+{% block public_content %}{{ landing_body }}{% endblock %}

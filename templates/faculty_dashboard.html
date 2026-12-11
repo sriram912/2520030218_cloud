@@ -1,0 +1,217 @@
+{% extends "base.html" %}
+
+{% block title %}Faculty Dashboard | AcademicCloud{% endblock %}
+
+{% block content %}
+<!-- Centered Welcome Section (Reference Screenshot 1) -->
+<div class="welcome-heading-block">
+    <h2 class="welcome-heading-title" id="facultyWelcome">Welcome, {{ current_user.name }}</h2>
+    <div class="welcome-heading-sub" id="facultyDeptEmail">
+        {% if current_faculty %}{{ current_faculty.department }} &bull; {{ current_user.email }}{% else %}Faculty Academic Portal{% endif %}
+    </div>
+</div>
+
+<!-- Reference 2x2 Circular Icon Statistics Cards -->
+<div class="hero-stats-grid">
+    <div class="row g-4">
+        <div class="col-12 col-sm-6">
+            <a href="#coursesSection" class="hero-stat-card">
+                <div class="hero-stat-icon circle-blue">
+                    <i class="bi bi-book-fill"></i>
+                </div>
+                <div class="hero-stat-footer">
+                    <span class="hero-stat-title">Assigned Courses</span>
+                    <span class="hero-badge-yellow" id="kpiAssignedCourses">0</span>
+                </div>
+            </a>
+        </div>
+        <div class="col-12 col-sm-6">
+            <a href="#rosterSection" class="hero-stat-card">
+                <div class="hero-stat-icon circle-cyan">
+                    <i class="bi bi-people-fill"></i>
+                </div>
+                <div class="hero-stat-footer">
+                    <span class="hero-stat-title">Total Students</span>
+                    <span class="hero-badge-yellow" id="kpiStudents">0</span>
+                </div>
+            </a>
+        </div>
+        <div class="col-12 col-sm-6">
+            <a href="/faculty/attendance" class="hero-stat-card">
+                <div class="hero-stat-icon circle-green">
+                    <i class="bi bi-calendar2-check-fill"></i>
+                </div>
+                <div class="hero-stat-footer">
+                    <span class="hero-stat-title">Attendance Sessions</span>
+                    <span class="hero-badge-yellow" id="kpiSessions">0</span>
+                </div>
+            </a>
+        </div>
+        <div class="col-12 col-sm-6">
+            <a href="/faculty/assignments" class="hero-stat-card">
+                <div class="hero-stat-icon circle-blue">
+                    <i class="bi bi-file-earmark-text-fill"></i>
+                </div>
+                <div class="hero-stat-footer">
+                    <span class="hero-stat-title">Assignments Created</span>
+                    <span class="hero-badge-yellow" id="kpiAssignments">0</span>
+                </div>
+            </a>
+        </div>
+    </div>
+</div>
+
+<!-- Quick Academic Controls Strip -->
+<div class="erp-card p-3 px-4 mb-4">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+        <div class="small text-muted">
+            <strong class="text-dark">Faculty Summary:</strong>
+            <span id="kpiAssessments">0</span> assessments created &bull;
+            <span id="kpiPendingSubsSub">0 pending submissions</span>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <a href="/faculty/attendance" class="btn btn-erp-navy btn-sm">
+                <i class="bi bi-calendar2-check me-1"></i> Mark Attendance
+            </a>
+            <a href="/faculty/marks" class="btn btn-outline-success btn-sm fw-semibold">
+                <i class="bi bi-pencil-square me-1"></i> Enter Marks
+            </a>
+            <a href="/faculty/assignments" class="btn btn-outline-primary btn-sm fw-semibold">
+                <i class="bi bi-folder-check me-1"></i> Assignments
+            </a>
+        </div>
+    </div>
+</div>
+
+<!-- Assigned Courses Grid -->
+<div id="coursesSection" class="row g-3 mb-4"></div>
+
+<!-- Enrolled Students Roster (Scoped to Assigned Courses) -->
+<div class="erp-card p-4" id="rosterSection">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+        <div>
+            <h5 class="fw-bold mb-0"><i class="bi bi-person-lines-fill text-primary me-2"></i>Students Enrolled in Your Courses</h5>
+            <small class="text-muted">Access restricted strictly to students enrolled in your assigned courses</small>
+        </div>
+        <div style="min-width: 220px;">
+            <input type="text" id="studentSearch" class="form-control form-control-sm" placeholder="Filter by name, roll no, or course..." oninput="renderStudentRoster()">
+        </div>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table erp-table mb-0">
+            <thead>
+                <tr>
+                    <th>Roll Number</th>
+                    <th>Student Name</th>
+                    <th>Section &amp; Program</th>
+                    <th>Course</th>
+                    <th>Attendance</th>
+                    <th>Marks %</th>
+                    <th>Submissions</th>
+                </tr>
+            </thead>
+            <tbody id="facultyRosterBody">
+                <tr><td colspan="7" class="text-center py-4 text-muted">Loading enrolled students...</td></tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    let rosterStudents = [];
+
+    document.addEventListener('DOMContentLoaded', loadFacultyDashboard);
+
+    async function loadFacultyDashboard() {
+        try {
+            const res = await apiFetch('/api/faculty/dashboard');
+            const data = await res.json();
+            if (!res.ok || data.status !== 'success') return;
+
+            const fac = data.faculty;
+            document.getElementById('facultyWelcome').textContent = `Welcome, ${fac.name}`;
+            document.getElementById('facultyDeptEmail').textContent = `${fac.department} • ${fac.email}`;
+
+            document.getElementById('kpiAssignedCourses').textContent = data.metrics.assigned_courses;
+            document.getElementById('kpiStudents').textContent = data.metrics.unique_students;
+            document.getElementById('kpiSessions').textContent = data.metrics.total_sessions ?? 0;
+            document.getElementById('kpiAssignments').textContent = data.metrics.total_assignments;
+            document.getElementById('kpiAssessments').textContent = data.metrics.total_assessments;
+
+            const pendCount = data.metrics.pending_submissions ?? 0;
+            document.getElementById('kpiPendingSubsSub').textContent = `${pendCount} pending submission${pendCount === 1 ? '' : 's'}`;
+
+            const grid = document.getElementById('coursesSection');
+            if (data.courses.length === 0) {
+                grid.innerHTML = '<div class="col-12"><div class="erp-card p-4 text-center text-muted">No courses assigned yet. Contact the administrator for course allocation.</div></div>';
+            } else {
+                grid.innerHTML = data.courses.map(c => `
+                    <div class="col-md-6 col-xl-4">
+                        <div class="erp-card erp-card-hover p-4 h-100 d-flex flex-column">
+                            <div class="d-flex justify-content-between align-items-start mb-2">
+                                <span class="code-pill">${escapeHtml(c.course_code)}</span>
+                                <span class="badge bg-primary-subtle text-primary">${c.enrolled_count} Enrolled</span>
+                            </div>
+                            <h5 class="fw-bold text-dark mb-3">${escapeHtml(c.course_name)}</h5>
+                            <div class="d-flex justify-content-between small text-muted bg-light p-2 rounded mb-3 flex-wrap gap-2">
+                                <span>Sessions: <strong>${c.sessions_count}</strong></span>
+                                <span>Exams: <strong>${c.assessments_count}</strong></span>
+                                <span>Tasks: <strong>${c.assignments_count}</strong></span>
+                                <span class="${c.pending_submissions > 0 ? 'text-warning-emphasis fw-semibold' : ''}">Pending: <strong>${c.pending_submissions ?? 0}</strong></span>
+                            </div>
+                            <div class="mt-auto d-flex gap-2">
+                                <a href="/faculty/attendance" class="btn btn-outline-primary btn-sm flex-fill">Attendance</a>
+                                <a href="/faculty/marks" class="btn btn-outline-success btn-sm flex-fill">Marks</a>
+                                <a href="/faculty/assignments" class="btn btn-outline-dark btn-sm flex-fill">Tasks</a>
+                            </div>
+                        </div>
+                    </div>
+                `).join('');
+            }
+
+            rosterStudents = data.students;
+            renderStudentRoster();
+        } catch (err) {
+            console.error(err);
+        }
+    }
+
+    function renderStudentRoster() {
+        const q = (document.getElementById('studentSearch').value || '').toLowerCase();
+        const filtered = rosterStudents.filter(s =>
+            s.name.toLowerCase().includes(q) ||
+            s.roll_number.toLowerCase().includes(q) ||
+            s.course_code.toLowerCase().includes(q)
+        );
+        const tbody = document.getElementById('facultyRosterBody');
+        if (filtered.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="7" class="text-center py-4 text-muted">No matching students found.</td></tr>';
+            return;
+        }
+        tbody.innerHTML = filtered.map(s => `
+            <tr>
+                <td><span class="code-pill">${escapeHtml(s.roll_number)}</span></td>
+                <td>
+                    <div class="fw-semibold">${escapeHtml(s.name)}</div>
+                    <div class="small text-muted">${escapeHtml(s.email)}</div>
+                </td>
+                <td class="small">
+                    <span class="badge bg-secondary-subtle text-secondary me-1">Sec ${escapeHtml(s.section)}</span>
+                    <span class="text-muted">${escapeHtml(s.program)}</span>
+                </td>
+                <td><span class="code-pill">${escapeHtml(s.course_code)}</span></td>
+                <td>
+                    <span class="badge ${s.attendance_pct < 75 ? 'bg-danger-subtle text-danger' : 'bg-success-subtle text-success'}">
+                        ${s.attendance_pct}%
+                    </span>
+                </td>
+                <td>${s.marks_pct !== null ? `<strong>${s.marks_pct}%</strong>` : '<span class="text-muted small">Pending</span>'}</td>
+                <td class="small">${s.submissions_done} / ${s.assignments_total}</td>
+            </tr>
+        `).join('');
+    }
+</script>
+{% endblock %}

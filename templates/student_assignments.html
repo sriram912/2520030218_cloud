@@ -1,0 +1,262 @@
+{% extends "base.html" %}
+
+{% block title %}My Assignments &amp; Submissions | AcademicCloud{% endblock %}
+{% block page_heading %}Coursework &amp; Submissions{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+    <div>
+        <h3 class="fw-bold text-dark mb-1"><i class="bi bi-cloud-arrow-up text-primary me-2"></i>Assignments &amp; Submission Portal</h3>
+        <p class="text-muted small mb-0">Download assignment guidelines, track deadlines, and upload your solutions.</p>
+    </div>
+</div>
+
+<!-- Profile / Admin Selector Bar -->
+<div class="erp-card p-3 px-4 mb-4">
+    <div class="row g-3 align-items-center">
+        <div class="col-md-5 {% if current_user.role != 'Admin' %}d-none{% endif %}">
+            <label for="studentSelect" class="form-label fw-semibold text-secondary small mb-1">INSPECT STUDENT</label>
+            <select id="studentSelect" class="form-select form-select-sm" onchange="loadStudentAssignments()"></select>
+        </div>
+        <div class="{% if current_user.role == 'Admin' %}col-md-7{% else %}col-12{% endif %}">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 small">
+                <span>Student: <strong id="profileName">-</strong></span>
+                <span>Roll No: <span class="code-pill" id="profileRoll">-</span></span>
+                <span>Section: <strong id="profileSec">-</strong></span>
+                <span>Program: <strong id="profileBranch">-</strong></span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- KPI Row -->
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="kpi-card">
+            <div>
+                <div class="kpi-label">Total Assignments</div>
+                <div class="kpi-value" id="metricTotal">0</div>
+            </div>
+            <div class="kpi-icon bg-primary-subtle text-primary"><i class="bi bi-journal-text"></i></div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="kpi-card">
+            <div>
+                <div class="kpi-label">Pending Submissions</div>
+                <div class="kpi-value text-warning" id="metricPending">0</div>
+            </div>
+            <div class="kpi-icon bg-warning-subtle text-warning"><i class="bi bi-hourglass-split"></i></div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="kpi-card">
+            <div>
+                <div class="kpi-label">Submitted</div>
+                <div class="kpi-value text-success" id="metricSubmitted">0</div>
+            </div>
+            <div class="kpi-icon bg-success-subtle text-success"><i class="bi bi-check2-all"></i></div>
+        </div>
+    </div>
+</div>
+
+<ul class="nav nav-pills mb-4 gap-2 flex-wrap" role="tablist">
+    <li class="nav-item">
+        <button class="nav-link active px-3 px-sm-4 fw-semibold" data-bs-toggle="pill" data-bs-target="#tab-all" type="button">
+            All (<span id="countAll">0</span>)
+        </button>
+    </li>
+    <li class="nav-item">
+        <button class="nav-link px-3 px-sm-4 fw-semibold" data-bs-toggle="pill" data-bs-target="#tab-pending" type="button">
+            Pending (<span id="countPending">0</span>)
+        </button>
+    </li>
+    <li class="nav-item">
+        <button id="tabSubmittedBtn" class="nav-link px-3 px-sm-4 fw-semibold" data-bs-toggle="pill" data-bs-target="#tab-submitted" type="button">
+            Submitted (<span id="countSubmitted">0</span>)
+        </button>
+    </li>
+</ul>
+
+<div id="statusAlert" class="alert d-none shadow-sm mb-4" role="alert"></div>
+
+<div class="tab-content">
+    <div class="tab-pane fade show active" id="tab-all"><div class="row g-4" id="allCardsContainer"></div></div>
+    <div class="tab-pane fade" id="tab-pending"><div class="row g-4" id="pendingCardsContainer"></div></div>
+    <div class="tab-pane fade" id="tab-submitted"><div class="row g-4" id="submittedCardsContainer"></div></div>
+</div>
+
+<!-- Upload Modal -->
+<div class="modal fade" id="uploadModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold">Submit Coursework</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="submissionUploadForm" onsubmit="event.preventDefault(); submitAssignmentFile();" enctype="multipart/form-data">
+                <div class="modal-body">
+                    <input type="hidden" id="uploadAssignmentId">
+                    <div class="p-3 bg-light rounded border small mb-3">
+                        <div class="fw-bold text-dark" id="uploadAssignTitle">-</div>
+                        <div class="text-danger mt-1" id="uploadAssignDeadline">-</div>
+                    </div>
+                    <label class="form-label fw-semibold small text-secondary">UPLOAD SOLUTION FILE</label>
+                    <input type="file" id="submissionFileInput" class="form-control" required>
+                    <div class="form-text">Supported: PDF, ZIP, DOCX, TXT, PNG, JPG.</div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" id="uploadSubmitBtn" class="btn btn-erp-navy btn-sm px-4">Upload &amp; Submit</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    let studentsList = [];
+    const assignmentsById = {};
+    document.addEventListener("DOMContentLoaded", () => {
+        fetchStudents();
+        if (window.location.hash === '#submitted') {
+            const btn = document.getElementById('tabSubmittedBtn');
+            if (btn) bootstrap.Tab.getOrCreateInstance(btn).show();
+        }
+    });
+
+    async function fetchStudents() {
+        const res = await apiFetch('/api/students');
+        const data = await res.json();
+        if (data.status === 'success' && data.students.length > 0) {
+            studentsList = data.students;
+            const select = document.getElementById('studentSelect');
+            select.innerHTML = data.students.map((s, i) => `<option value="${s.student_id}" ${i===0?'selected':''}>${escapeHtml(s.name)} (${escapeHtml(s.roll_number)})</option>`).join('');
+            loadStudentAssignments();
+        }
+    }
+
+    async function loadStudentAssignments() {
+        const studentId = document.getElementById('studentSelect').value;
+        const st = studentsList.find(s => s.student_id == studentId);
+        if (st) {
+            document.getElementById('profileName').textContent = st.name;
+            document.getElementById('profileRoll').textContent = st.roll_number;
+            document.getElementById('profileSec').textContent = st.section;
+            document.getElementById('profileBranch').textContent = st.course;
+        }
+        const res = await apiFetch(`/api/student/${studentId}/assignments`);
+        const data = await res.json();
+        if (data.status === 'success') renderAssignments(data.assignments);
+    }
+
+    function renderAssignments(allList) {
+        allList.forEach(a => { assignmentsById[a.assignment_id] = a; });
+        const pending = allList.filter(a => !a.is_submitted);
+        const submitted = allList.filter(a => a.is_submitted);
+        document.getElementById('metricTotal').textContent = allList.length;
+        document.getElementById('metricPending').textContent = pending.length;
+        document.getElementById('metricSubmitted').textContent = submitted.length;
+        document.getElementById('countAll').textContent = allList.length;
+        document.getElementById('countPending').textContent = pending.length;
+        document.getElementById('countSubmitted').textContent = submitted.length;
+
+        renderCards('allCardsContainer', allList);
+        renderCards('pendingCardsContainer', pending);
+        renderCards('submittedCardsContainer', submitted);
+    }
+
+    function renderCards(containerId, list) {
+        const el = document.getElementById(containerId);
+        if (list.length === 0) {
+            el.innerHTML = '<div class="col-12 text-center py-5 text-muted">No assignments in this category.</div>';
+            return;
+        }
+        el.innerHTML = list.map(a => {
+            const isSub = a.is_submitted;
+            const isLate = a.submission_status === 'Late';
+            const badge = isSub
+                ? `<span class="badge ${isLate ? 'bg-warning text-dark' : 'bg-success'}">${isLate ? 'Submitted Late' : 'Submitted'}</span>`
+                : `<span class="badge ${a.is_past_deadline ? 'bg-danger' : 'bg-warning-subtle text-warning'}">${a.is_past_deadline ? 'Past Due' : 'Pending'}</span>`;
+            const border = isSub ? 'border-success' : (a.is_past_deadline ? 'border-danger' : 'border-warning');
+
+            return `
+                <div class="col-lg-6">
+                    <div class="erp-card p-4 h-100 d-flex flex-column border-top border-4 ${border}">
+                        <div class="d-flex justify-content-between align-items-start mb-2">
+                            <div>
+                                <span class="code-pill">${escapeHtml(a.course_code)}</span>
+                                <h5 class="fw-bold text-dark mt-2 mb-0">${escapeHtml(a.title)}</h5>
+                                <small class="text-muted">${escapeHtml(a.course_name)} &bull; Faculty: ${escapeHtml(a.faculty_name)}</small>
+                            </div>
+                            ${badge}
+                        </div>
+                        <p class="text-muted small my-3">${escapeHtml(a.description)}</p>
+                        <div class="p-2 px-3 bg-light rounded small border mb-3">
+                            <div class="d-flex justify-content-between flex-wrap gap-1">
+                                <span>Deadline: <strong>${escapeHtml(a.deadline_formatted)}</strong></span>
+                                <span class="fw-semibold ${a.is_past_deadline ? 'text-danger' : 'text-success'}">${escapeHtml(a.time_remaining)}</span>
+                            </div>
+                            ${isSub ? `<div class="text-success mt-1 pt-1 border-top text-break">Submitted: ${escapeHtml(a.submission_date)} (<span class="code-pill">${escapeHtml(a.submission_file_name)}</span>)</div>` : ''}
+                        </div>
+                        <div class="mt-auto pt-2 border-top d-flex justify-content-between align-items-center flex-wrap gap-2">
+                            ${a.file_location ? `<a href="/download/assignment/${a.assignment_id}" class="btn btn-outline-primary btn-sm">Download Brief</a>` : '<span></span>'}
+                            <div class="d-flex gap-2">
+                                ${isSub ? `<a href="/download/submission/${a.submission_id}" class="btn btn-outline-success btn-sm">My File</a>` : ''}
+                                <button class="btn ${isSub ? 'btn-outline-secondary' : 'btn-primary'} btn-sm fw-semibold" onclick="openUploadModal(${a.assignment_id})">
+                                    <i class="bi bi-cloud-arrow-up me-1"></i> ${isSub ? 'Resubmit' : 'Submit Work'}
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }).join('');
+    }
+
+    function openUploadModal(assignmentId) {
+        const assignObj = assignmentsById[assignmentId];
+        document.getElementById('uploadAssignmentId').value = assignmentId;
+        document.getElementById('uploadAssignTitle').textContent = assignObj ? assignObj.title : `#${assignmentId}`;
+        document.getElementById('uploadAssignDeadline').textContent = `Deadline: ${assignObj ? assignObj.deadline_formatted : '-'}`;
+        document.getElementById('submissionFileInput').value = '';
+        new bootstrap.Modal(document.getElementById('uploadModal')).show();
+    }
+
+    async function submitAssignmentFile() {
+        const studentId = document.getElementById('studentSelect').value;
+        const assignmentId = document.getElementById('uploadAssignmentId').value;
+        const fileInput = document.getElementById('submissionFileInput');
+        if (!fileInput.files.length) return;
+
+        const fd = new FormData();
+        fd.append('student_id', studentId);
+        fd.append('submission_file', fileInput.files[0]);
+
+        const btn = document.getElementById('uploadSubmitBtn');
+        btn.disabled = true;
+        try {
+            const res = await apiFetch(`/api/assignments/${assignmentId}/submit`, { method: 'POST', body: fd });
+            const data = await res.json();
+            if (res.ok) {
+                bootstrap.Modal.getInstance(document.getElementById('uploadModal')).hide();
+                showAlert('success', `${data.message}`);
+                loadStudentAssignments();
+            } else {
+                showAlert('danger', data.message);
+            }
+        } finally {
+            btn.disabled = false;
+        }
+    }
+
+    function showAlert(type, msg) {
+        const alert = document.getElementById('statusAlert');
+        alert.className = `alert alert-${type} shadow-sm mb-4`;
+        alert.textContent = msg;
+        alert.classList.remove('d-none');
+    }
+</script>
+{% endblock %}

@@ -1,0 +1,42 @@
+# ==============================================================================
+# Example Terraform Variables Configuration
+# Copy this file to 'terraform.tfvars' and customize your values.
+# DO NOT commit real 'terraform.tfvars' with sensitive IPs/secrets to GitHub.
+# ==============================================================================
+
+# AWS Region Configuration
+aws_region   = "ap-south-1"
+project_name = "student-academic-mgmt"
+environment  = "dev"
+
+# Network CIDRs
+vpc_cidr              = "10.0.0.0/16"
+public_subnet_cidr    = "10.0.1.0/24"
+public_subnet_az      = "ap-south-1a"
+
+private_subnet_1_cidr = "10.0.11.0/24"
+private_subnet_1_az   = "ap-south-1a"
+
+private_subnet_2_cidr = "10.0.12.0/24"
+private_subnet_2_az   = "ap-south-1b"
+
+# Security & Administrator Access
+# Replace with your actual public administrator IPv4 address (e.g. obtained via https://checkip.amazonaws.com)
+# Port 22 (SSH) will be strictly restricted to this single IP using a /32 subnet mask in the security group.
+# Example: admin_ip = "198.51.100.25"
+admin_ip = "YOUR_PUBLIC_IP_HERE"
+
+# EC2 Application Server Configuration
+instance_type    = "t3.micro"
+key_name         = "student-academic-dev-key"
+root_volume_size = 10
+
+# Amazon RDS MySQL Configuration
+db_engine_version             = "8.0"
+db_instance_class             = "db.t3.micro"
+db_allocated_storage          = 20
+db_name                       = "student_academic_management"
+db_username                   = "sam_admin"
+db_backup_retention_period    = 1
+db_deletion_protection        = true
+db_auto_minor_version_upgrade = true

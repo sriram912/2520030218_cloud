@@ -1,0 +1,261 @@
+{% extends "base.html" %}
+
+{% block title %}My Attendance &amp; Percentages | AcademicCloud{% endblock %}
+{% block page_heading %}Attendance Analytics{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+    <div>
+        <h3 class="fw-bold text-dark mb-1"><i class="bi bi-graph-up-arrow text-primary me-2"></i>Subject-Wise Attendance &amp; Threshold Monitor</h3>
+        <p class="text-muted small mb-0">Real-time attendance percentage tracking with automatic 75% debarment alerts.</p>
+    </div>
+</div>
+
+<!-- Student Profile / Admin Selector Bar -->
+<div class="erp-card p-3 px-4 mb-4">
+    <div class="row g-3 align-items-center">
+        <div class="col-md-5 {% if current_user.role != 'Admin' %}d-none{% endif %}">
+            <label for="studentSelect" class="form-label fw-semibold text-secondary small mb-1">INSPECT STUDENT</label>
+            <select id="studentSelect" class="form-select form-select-sm" onchange="loadStudentAttendance()"></select>
+        </div>
+        <div class="{% if current_user.role == 'Admin' %}col-md-7{% else %}col-12{% endif %}">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 small">
+                <span>Student: <strong id="profileName">-</strong></span>
+                <span>Roll No: <span class="code-pill" id="profileRoll">-</span></span>
+                <span>Section: <strong id="profileSec">-</strong></span>
+                <span>Program: <strong id="profileBranch">-</strong></span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="alertBannerContainer" class="mb-4"></div>
+
+<!-- KPI Row -->
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="kpi-card">
+            <div>
+                <div class="kpi-label">Total Sessions Conducted</div>
+                <div class="kpi-value" id="metricTotalSessions">0</div>
+            </div>
+            <div class="kpi-icon bg-primary-subtle text-primary"><i class="bi bi-calendar3"></i></div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="kpi-card">
+            <div>
+                <div class="kpi-label">Sessions Attended</div>
+                <div class="kpi-value text-success" id="metricAttended">0</div>
+            </div>
+            <div class="kpi-icon bg-success-subtle text-success"><i class="bi bi-check2-circle"></i></div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="kpi-card">
+            <div>
+                <div class="kpi-label">Cumulative Attendance %</div>
+                <div class="kpi-value" id="metricOverallPercent">0%</div>
+            </div>
+            <div class="kpi-icon bg-info-subtle text-info"><i class="bi bi-pie-chart-fill"></i></div>
+        </div>
+    </div>
+</div>
+
+<!-- Course Cards -->
+<div class="row g-4" id="coursesGrid">
+    <div class="col-12 text-center py-5 text-muted">Loading attendance records...</div>
+</div>
+
+<!-- Session Logs Modal -->
+<div class="modal fade" id="historyModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold" id="historyModalLabel">Session History</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-0">
+                <div class="table-responsive">
+                    <table class="table erp-table mb-0">
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>Date</th>
+                                <th>Status</th>
+                                <th>Recorded At</th>
+                            </tr>
+                        </thead>
+                        <tbody id="historyTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    let studentsList = [];
+    let currentAttendanceData = null;
+
+    document.addEventListener("DOMContentLoaded", fetchStudents);
+
+    async function fetchStudents() {
+        const res = await apiFetch('/api/students');
+        const data = await res.json();
+        if (data.status === 'success' && data.students.length > 0) {
+            studentsList = data.students;
+            const select = document.getElementById('studentSelect');
+            select.innerHTML = data.students.map((s, idx) =>
+                `<option value="${s.student_id}" ${idx === 0 ? 'selected' : ''}>${escapeHtml(s.name)} (${escapeHtml(s.roll_number)})</option>`
+            ).join('');
+            loadStudentAttendance();
+        }
+    }
+
+    async function loadStudentAttendance() {
+        const studentId = document.getElementById('studentSelect').value;
+        const st = studentsList.find(s => s.student_id == studentId);
+        if (st) {
+            document.getElementById('profileName').textContent = st.name;
+            document.getElementById('profileRoll').textContent = st.roll_number;
+            document.getElementById('profileSec').textContent = st.section;
+            document.getElementById('profileBranch').textContent = st.course;
+        }
+
+        const grid = document.getElementById('coursesGrid');
+        const res = await apiFetch(`/api/student/${studentId}/attendance`);
+        const data = await res.json();
+        if (data.status === 'success') {
+            currentAttendanceData = data;
+            renderDashboard(data);
+        } else {
+            grid.innerHTML = `<div class="col-12"><div class="alert alert-danger">${escapeHtml(data.message)}</div></div>`;
+        }
+    }
+
+    function renderDashboard(data) {
+        document.getElementById('metricTotalSessions').textContent = data.overall.total_sessions;
+        document.getElementById('metricAttended').textContent = data.overall.total_attended;
+
+        const overallEl = document.getElementById('metricOverallPercent');
+        overallEl.textContent = `${data.overall.percentage}%`;
+        overallEl.className = `kpi-value ${data.overall.percentage < 75 ? 'text-danger' : 'text-success'}`;
+
+        const bannerContainer = document.getElementById('alertBannerContainer');
+        const warningCourses = data.courses.filter(c => c.percentage < 75);
+        if (warningCourses.length > 0) {
+            const names = warningCourses.map(c => `<strong>${escapeHtml(c.course_code)} (${c.percentage}%)</strong>`).join(', ');
+            bannerContainer.innerHTML = `
+                <div class="erp-card warning-banner p-3 p-md-4">
+                    <div class="d-flex align-items-start gap-3">
+                        <i class="bi bi-exclamation-triangle-fill text-danger fs-3"></i>
+                        <div>
+                            <h6 class="fw-bold text-danger mb-1">Low Attendance Alert (&lt; 75% Requirement)</h6>
+                            <p class="small text-dark mb-0">Attendance is below the mandatory 75% threshold in: ${names}.</p>
+                        </div>
+                    </div>
+                </div>
+            `;
+        } else {
+            bannerContainer.innerHTML = `
+                <div class="erp-card safe-banner p-3">
+                    <div class="d-flex align-items-center gap-3">
+                        <i class="bi bi-check-circle-fill text-success fs-4"></i>
+                        <div>
+                            <div class="fw-bold text-success small">Attendance Standing: Eligible</div>
+                            <div class="small text-muted">All enrolled courses meet the minimum 75% attendance requirement.</div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        const grid = document.getElementById('coursesGrid');
+        if (data.courses.length === 0) {
+            grid.innerHTML = '<div class="col-12 text-center py-5 text-muted">No enrolled courses found.</div>';
+            return;
+        }
+
+        grid.innerHTML = data.courses.map((c, idx) => {
+            const isDanger = c.percentage < 75;
+            let advice = '';
+            if (isDanger && c.total_sessions > 0) {
+                const needed = Math.max(1, Math.ceil(3 * c.total_sessions - 4 * c.attended_sessions));
+                advice = `<div class="mt-3 p-2 px-3 bg-danger-subtle text-danger rounded small">Attend at least <strong>${needed}</strong> consecutive class(es) to reach 75%.</div>`;
+            } else if (c.total_sessions > 0) {
+                advice = `<div class="mt-3 p-2 px-3 bg-success-subtle text-success rounded small">Eligible for final assessments.</div>`;
+            }
+
+            const presentOnly = (c.present_sessions !== undefined) ? c.present_sessions : c.attended_sessions;
+
+            return `
+                <div class="col-lg-6">
+                    <div class="erp-card p-4 h-100 border-top border-4 ${isDanger ? 'border-danger' : 'border-success'}">
+                        <div class="d-flex justify-content-between align-items-start mb-2">
+                            <div>
+                                <span class="code-pill">${escapeHtml(c.course_code)}</span>
+                                <h5 class="fw-bold text-dark mt-2 mb-0">${escapeHtml(c.course_name)}</h5>
+                                <small class="text-muted">Faculty: ${escapeHtml(c.faculty_name)}</small>
+                            </div>
+                            <div class="text-end">
+                                <div class="fs-2 fw-bold ${isDanger ? 'text-danger' : 'text-success'}">${c.percentage}%</div>
+                                <span class="badge ${isDanger ? 'bg-danger' : 'bg-success'}">${isDanger ? 'Below 75%' : 'Safe'}</span>
+                            </div>
+                        </div>
+                        <div class="progress-erp my-3">
+                            <div class="progress-bar ${isDanger ? 'bg-danger' : 'bg-success'}" style="width:${c.percentage}%"></div>
+                        </div>
+                        <div class="d-flex justify-content-around text-center py-2 bg-light rounded small border flex-wrap gap-2">
+                            <div><div class="text-muted">Conducted</div><strong>${c.total_sessions}</strong></div>
+                            <div><div class="text-muted">Present</div><strong class="text-success">${presentOnly}</strong></div>
+                            <div><div class="text-muted">Late</div><strong class="text-warning">${c.late_sessions ?? 0}</strong></div>
+                            <div><div class="text-muted">Excused</div><strong class="text-info">${c.excused_sessions ?? 0}</strong></div>
+                            <div><div class="text-muted">Absent</div><strong class="text-danger">${c.absent_sessions}</strong></div>
+                        </div>
+                        <div class="small text-muted mt-2" style="font-size:0.75rem;">
+                            Attended: <strong>${c.attended_sessions}</strong> / ${c.total_sessions} (Present + Late count toward attendance %).
+                        </div>
+                        ${advice}
+                        <div class="mt-3 text-end">
+                            <button class="btn btn-outline-primary btn-sm" onclick="showHistory(${idx})">
+                                <i class="bi bi-clock-history me-1"></i> Session Logs (${c.session_records.length})
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }).join('');
+    }
+
+    function showHistory(courseIdx) {
+        const course = currentAttendanceData.courses[courseIdx];
+        document.getElementById('historyModalLabel').textContent = `${course.course_code} - Session Attendance Logs`;
+        const tbody = document.getElementById('historyTableBody');
+        tbody.innerHTML = course.session_records.length === 0
+            ? '<tr><td colspan="4" class="text-center py-3 text-muted">No sessions recorded yet.</td></tr>'
+            : course.session_records.map((s, i) => {
+                const badgeMap = {
+                    'Present': 'bg-success-subtle text-success',
+                    'Late': 'bg-warning-subtle text-warning',
+                    'Excused': 'bg-info-subtle text-info',
+                    'Absent': 'bg-danger-subtle text-danger'
+                };
+                const cls = badgeMap[s.status] || 'bg-secondary-subtle text-secondary';
+                return `
+                <tr>
+                    <td>${i + 1}</td>
+                    <td class="fw-semibold">${escapeHtml(s.date)}</td>
+                    <td><span class="badge ${cls}">${escapeHtml(s.status)}</span></td>
+                    <td class="small text-muted">${escapeHtml(s.recorded_at || '-')}</td>
+                </tr>`;
+            }).join('');
+        new bootstrap.Modal(document.getElementById('historyModal')).show();
+    }
+</script>
+{% endblock %}

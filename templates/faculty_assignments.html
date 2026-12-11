@@ -1,0 +1,250 @@
+{% extends "base.html" %}
+
+{% block title %}Faculty Assignments | AcademicCloud{% endblock %}
+{% block page_heading %}Course Assignments &amp; Review{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+    <div>
+        <h3 class="fw-bold text-dark mb-1"><i class="bi bi-folder-check text-warning me-2"></i>Assignments &amp; Student Submissions</h3>
+        <p class="text-muted small mb-0">Publish coursework briefs and inspect student submission archives.</p>
+    </div>
+    <button class="btn btn-erp-navy btn-sm px-3" data-bs-toggle="modal" data-bs-target="#newAssignmentModal">
+        <i class="bi bi-plus-circle me-1"></i> Publish Assignment
+    </button>
+</div>
+
+<div class="erp-card p-4 mb-4">
+    <div class="row g-3 align-items-end">
+        <div class="col-md-5 {% if current_user.role != 'Admin' %}d-none{% endif %}">
+            <label for="facultySelect" class="form-label fw-semibold text-secondary small">FACULTY MEMBER</label>
+            <select id="facultySelect" class="form-select" onchange="loadFacultyCourses()"></select>
+        </div>
+        <div class="{% if current_user.role == 'Admin' %}col-md-7{% else %}col-12{% endif %}">
+            <label for="courseSelect" class="form-label fw-semibold text-secondary small">ASSIGNED COURSE <span class="text-danger">*</span></label>
+            <select id="courseSelect" class="form-select" onchange="loadAssignments()"></select>
+        </div>
+    </div>
+</div>
+
+<div id="statusAlert" class="alert d-none shadow-sm" role="alert"></div>
+<div id="submissions"></div>
+<div id="assignmentsContainer" class="row g-4"></div>
+
+<div id="emptyPrompt" class="erp-card text-center py-5 d-none">
+    <div class="card-body">
+        <i class="bi bi-journal-plus text-muted opacity-50 display-4 mb-3"></i>
+        <h5 class="fw-bold text-secondary">No Assignments Published Yet</h5>
+        <p class="text-muted small">Click "Publish Assignment" to create coursework for this subject.</p>
+    </div>
+</div>
+
+<!-- Create Assignment Modal -->
+<div class="modal fade" id="newAssignmentModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold">Publish New Assignment</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="createAssignmentForm" onsubmit="event.preventDefault(); submitNewAssignment();" enctype="multipart/form-data">
+                <div class="modal-body d-grid gap-3">
+                    <div>
+                        <label class="form-label fw-semibold small text-secondary">TITLE</label>
+                        <input type="text" id="assignTitle" class="form-control" required>
+                    </div>
+                    <div>
+                        <label class="form-label fw-semibold small text-secondary">INSTRUCTIONS</label>
+                        <textarea id="assignDescription" class="form-control" rows="4" required></textarea>
+                    </div>
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold small text-secondary">DEADLINE</label>
+                            <input type="datetime-local" id="assignDeadline" class="form-control" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold small text-secondary">ATTACHMENT (PDF/DOCX/ZIP)</label>
+                            <input type="file" id="assignFile" class="form-control">
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" id="createSubmitBtn" class="btn btn-erp-navy btn-sm px-4">Publish</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- View Submissions Modal -->
+<div class="modal fade" id="submissionsModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div>
+                    <h5 class="modal-title fw-bold" id="submissionsModalLabel">Submissions</h5>
+                    <span class="text-muted small" id="submissionsSubText"></span>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-0">
+                <div class="table-responsive">
+                    <table class="table erp-table mb-0">
+                        <thead>
+                            <tr>
+                                <th>Roll No</th>
+                                <th>Student</th>
+                                <th>Section</th>
+                                <th>Submitted On</th>
+                                <th>Status</th>
+                                <th class="text-end">File</th>
+                            </tr>
+                        </thead>
+                        <tbody id="submissionsTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    const assignmentsById = {};
+
+    document.addEventListener("DOMContentLoaded", () => {
+        const now = new Date();
+        now.setDate(now.getDate() + 7);
+        now.setHours(23, 59, 0, 0);
+        document.getElementById('assignDeadline').value = now.toISOString().slice(0, 16);
+        fetchFaculty();
+    });
+
+    async function fetchFaculty() {
+        const res = await apiFetch('/api/faculty');
+        const data = await res.json();
+        if (data.status === 'success' && data.faculty.length > 0) {
+            const select = document.getElementById('facultySelect');
+            select.innerHTML = data.faculty.map((f, i) => `<option value="${f.faculty_id}" ${i===0?'selected':''}>${escapeHtml(f.name)}</option>`).join('');
+            loadFacultyCourses();
+        }
+    }
+
+    async function loadFacultyCourses() {
+        const facultyId = document.getElementById('facultySelect').value;
+        const courseSelect = document.getElementById('courseSelect');
+        const res = await apiFetch(`/api/faculty/${facultyId}/courses`);
+        const data = await res.json();
+        if (data.status === 'success') {
+            courseSelect.innerHTML = data.courses.map(c => `<option value="${c.course_id}">${escapeHtml(c.course_code)}: ${escapeHtml(c.course_name)}</option>`).join('');
+            if (data.courses.length > 0) loadAssignments();
+            else {
+                document.getElementById('assignmentsContainer').innerHTML = '';
+                document.getElementById('emptyPrompt').classList.remove('d-none');
+            }
+        }
+    }
+
+    async function loadAssignments() {
+        const courseId = document.getElementById('courseSelect').value;
+        if (!courseId) return;
+        const container = document.getElementById('assignmentsContainer');
+        const empty = document.getElementById('emptyPrompt');
+        const res = await apiFetch(`/api/courses/${courseId}/assignments`);
+        const data = await res.json();
+        if (data.status === 'success') {
+            if (data.assignments.length === 0) {
+                container.innerHTML = '';
+                empty.classList.remove('d-none');
+                return;
+            }
+            empty.classList.add('d-none');
+            data.assignments.forEach(a => { assignmentsById[a.assignment_id] = a; });
+            container.innerHTML = data.assignments.map(a => `
+                <div class="col-lg-6">
+                    <div class="erp-card p-4 h-100 d-flex flex-column border-top border-4 border-warning">
+                        <div class="d-flex justify-content-between align-items-start mb-2">
+                            <div>
+                                <span class="code-pill">#${a.assignment_id}</span>
+                                <h5 class="fw-bold text-dark mt-2 mb-0">${escapeHtml(a.title)}</h5>
+                            </div>
+                            <span class="badge ${a.is_past_deadline ? 'bg-danger' : 'bg-success'}">${a.is_past_deadline ? 'Closed' : 'Active'}</span>
+                        </div>
+                        <p class="text-muted small my-3">${escapeHtml(a.description)}</p>
+                        <div class="p-2 px-3 bg-light rounded small border mb-3">
+                            <div class="d-flex justify-content-between mb-1">
+                                <span>Deadline: <strong>${escapeHtml(a.deadline_formatted)}</strong></span>
+                                <span class="fw-semibold ${a.is_past_deadline ? 'text-danger' : 'text-success'}">${escapeHtml(a.time_remaining)}</span>
+                            </div>
+                            <div class="text-muted">Submissions: <strong>${a.submissions_count} / ${a.enrolled_count}</strong></div>
+                        </div>
+                        <div class="mt-auto pt-2 border-top d-flex justify-content-between align-items-center flex-wrap gap-2">
+                            ${a.file_location ? `<a href="/download/assignment/${a.assignment_id}" class="btn btn-outline-primary btn-sm">Download Brief</a>` : '<span class="small text-muted">No brief attached</span>'}
+                            <button class="btn btn-warning text-dark btn-sm fw-semibold" onclick="viewSubmissions(${a.assignment_id})">
+                                <i class="bi bi-eye me-1"></i> Submissions (${a.submissions_count})
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+    }
+
+    async function submitNewAssignment() {
+        const courseId = document.getElementById('courseSelect').value;
+        const fd = new FormData();
+        fd.append('title', document.getElementById('assignTitle').value.trim());
+        fd.append('description', document.getElementById('assignDescription').value.trim());
+        fd.append('deadline', document.getElementById('assignDeadline').value);
+        const f = document.getElementById('assignFile').files[0];
+        if (f) fd.append('instructions_file', f);
+
+        const res = await apiFetch(`/api/courses/${courseId}/assignments`, { method: 'POST', body: fd });
+        const data = await res.json();
+        if (res.ok) {
+            bootstrap.Modal.getInstance(document.getElementById('newAssignmentModal')).hide();
+            document.getElementById('createAssignmentForm').reset();
+            showAlert('success', data.message);
+            loadAssignments();
+        } else {
+            showAlert('danger', data.message);
+        }
+    }
+
+    async function viewSubmissions(assignmentId) {
+        const assignObj = assignmentsById[assignmentId];
+        const title = assignObj ? assignObj.title : `#${assignmentId}`;
+        document.getElementById('submissionsModalLabel').textContent = `Submissions: ${title}`;
+        const tbody = document.getElementById('submissionsTableBody');
+        tbody.innerHTML = '<tr><td colspan="6" class="text-center py-4 text-muted">Loading...</td></tr>';
+        new bootstrap.Modal(document.getElementById('submissionsModal')).show();
+
+        const res = await apiFetch(`/api/assignments/${assignmentId}/submissions`);
+        const data = await res.json();
+        if (data.status === 'success') {
+            document.getElementById('submissionsSubText').textContent = `${data.submissions.length} of ${data.enrolled_count} submitted`;
+            tbody.innerHTML = data.submissions.length === 0
+                ? '<tr><td colspan="6" class="text-center py-4 text-muted">No student submissions yet.</td></tr>'
+                : data.submissions.map(s => `
+                    <tr>
+                        <td><span class="code-pill">${escapeHtml(s.roll_number)}</span></td>
+                        <td><div class="fw-semibold">${escapeHtml(s.name)}</div><div class="small text-muted">${escapeHtml(s.email)}</div></td>
+                        <td><span class="badge bg-secondary-subtle text-secondary">${escapeHtml(s.section)}</span></td>
+                        <td class="small">${escapeHtml(s.submission_date)}</td>
+                        <td><span class="badge ${s.status==='Late'?'bg-danger-subtle text-danger':'bg-success-subtle text-success'}">${escapeHtml(s.status)}</span></td>
+                        <td class="text-end">${s.has_file ? `<a href="/download/submission/${s.submission_id}" class="btn btn-outline-success btn-sm">Download</a>` : '-'}</td>
+                    </tr>
+                `).join('');
+        }
+    }
+
+    function showAlert(type, msg) {
+        const alert = document.getElementById('statusAlert');
+        alert.className = `alert alert-${type} shadow-sm`;
+        alert.textContent = msg;
+        alert.classList.remove('d-none');
+    }
+</script>
+{% endblock %}

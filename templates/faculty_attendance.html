@@ -1,0 +1,288 @@
+{% extends "base.html" %}
+
+{% block title %}Attendance Entry | AcademicCloud{% endblock %}
+{% block page_heading %}Attendance Management{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+    <div>
+        <h3 class="fw-bold text-dark mb-1"><i class="bi bi-calendar2-check text-primary me-2"></i>Daily Attendance Entry</h3>
+        <p class="text-muted small mb-0">Select your assigned course and session date to record student attendance.</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <span class="badge bg-success-subtle text-success px-3 py-2">Present: <strong id="countPresent">0</strong></span>
+        <span class="badge bg-danger-subtle text-danger px-3 py-2">Absent: <strong id="countAbsent">0</strong></span>
+        <span class="badge bg-warning-subtle text-warning px-3 py-2">Late: <strong id="countLate">0</strong></span>
+        <span class="badge bg-info-subtle text-info px-3 py-2">Excused: <strong id="countExcused">0</strong></span>
+    </div>
+</div>
+
+<!-- Selection Card -->
+<div class="erp-card p-4 mb-4">
+    <div class="row g-3 align-items-end">
+        <div class="col-md-4 {% if current_user.role != 'Admin' %}d-none{% endif %}">
+            <label for="facultySelect" class="form-label fw-semibold text-secondary small">FACULTY MEMBER</label>
+            <select id="facultySelect" class="form-select" onchange="loadFacultyCourses()"></select>
+        </div>
+        <div class="{% if current_user.role == 'Admin' %}col-md-5{% else %}col-md-7{% endif %}">
+            <label for="courseSelect" class="form-label fw-semibold text-secondary small">ASSIGNED COURSE <span class="text-danger">*</span></label>
+            <select id="courseSelect" class="form-select" onchange="loadStudents()">
+                <option value="" disabled selected>-- Choose Subject --</option>
+            </select>
+        </div>
+        <div class="{% if current_user.role == 'Admin' %}col-md-3{% else %}col-md-5{% endif %}">
+            <label for="attendanceDate" class="form-label fw-semibold text-secondary small">SESSION DATE <span class="text-danger">*</span></label>
+            <input type="date" id="attendanceDate" class="form-control" onchange="loadStudents()">
+        </div>
+    </div>
+</div>
+
+<div id="statusAlert" class="alert d-none shadow-sm" role="alert"></div>
+
+<!-- Student Roster -->
+<div id="rosterContainer" class="erp-card p-4 d-none">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 pb-3 mb-3 border-bottom">
+        <div>
+            <h5 class="fw-bold mb-1" id="courseHeaderTitle">Course Students</h5>
+            <span class="text-muted small" id="rosterSubText">Enrolled students</span>
+        </div>
+        <div class="d-flex gap-2">
+            <button type="button" class="btn btn-outline-success btn-sm px-3 fw-semibold" onclick="bulkSetAttendance('Present')">
+                <i class="bi bi-check-all me-1"></i> Mark All Present
+            </button>
+            <button type="button" class="btn btn-outline-danger btn-sm px-3 fw-semibold" onclick="bulkSetAttendance('Absent')">
+                <i class="bi bi-x-circle me-1"></i> Mark All Absent
+            </button>
+        </div>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table erp-table mb-0">
+            <thead>
+                <tr>
+                    <th style="width: 14%;">Roll Number</th>
+                    <th style="width: 28%;">Student Name</th>
+                    <th style="width: 20%;">Section &amp; Program</th>
+                    <th style="width: 38%;" class="text-center">Attendance Status</th>
+                </tr>
+            </thead>
+            <tbody id="studentTableBody"></tbody>
+        </table>
+    </div>
+
+    <div class="d-flex justify-content-between align-items-center mt-4 pt-3 border-top">
+        <div class="text-muted small">
+            Total Enrolled Students: <strong id="totalStudentCount">0</strong>
+        </div>
+        <button id="saveAttendanceBtn" class="btn btn-erp-navy px-4 py-2" onclick="submitAttendance()">
+            <i class="bi bi-cloud-arrow-up-fill me-2"></i> Save Attendance
+        </button>
+    </div>
+</div>
+
+<div id="emptyPrompt" class="erp-card text-center py-5">
+    <div class="card-body">
+        <i class="bi bi-mortarboard text-muted opacity-50 display-4 mb-3"></i>
+        <h5 class="fw-bold text-secondary">No Course Selected</h5>
+        <p class="text-muted small mb-0">Choose an assigned course and date above to load your enrolled students.</p>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    document.addEventListener("DOMContentLoaded", () => {
+        document.getElementById('attendanceDate').value = new Date().toISOString().split('T')[0];
+        fetchFacultyList();
+    });
+
+    async function fetchFacultyList() {
+        try {
+            const res = await apiFetch('/api/faculty');
+            const data = await res.json();
+            if (data.status === 'success') {
+                const select = document.getElementById('facultySelect');
+                select.innerHTML = '';
+                data.faculty.forEach((fac, index) => {
+                    const opt = document.createElement('option');
+                    opt.value = fac.faculty_id;
+                    opt.textContent = `${fac.name} (${fac.department})`;
+                    if (index === 0) opt.selected = true;
+                    select.appendChild(opt);
+                });
+                if (data.faculty.length > 0) loadFacultyCourses();
+            }
+        } catch (err) {
+            showAlert('danger', 'Failed to load faculty list: ' + err.message);
+        }
+    }
+
+    async function loadFacultyCourses() {
+        const facultyId = document.getElementById('facultySelect').value;
+        const courseSelect = document.getElementById('courseSelect');
+        courseSelect.innerHTML = '<option value="" disabled selected>-- Loading Courses... --</option>';
+
+        try {
+            const res = await apiFetch(`/api/faculty/${facultyId}/courses`);
+            const data = await res.json();
+            if (data.status === 'success') {
+                courseSelect.innerHTML = '<option value="" disabled selected>-- Choose Subject --</option>';
+                data.courses.forEach(c => {
+                    const opt = document.createElement('option');
+                    opt.value = c.course_id;
+                    opt.textContent = `${c.course_code}: ${c.course_name} (${c.enrolled_count} Enrolled)`;
+                    courseSelect.appendChild(opt);
+                });
+                if (data.courses.length > 0) {
+                    courseSelect.selectedIndex = 1;
+                    loadStudents();
+                } else {
+                    document.getElementById('rosterContainer').classList.add('d-none');
+                    document.getElementById('emptyPrompt').classList.remove('d-none');
+                }
+            }
+        } catch (err) {
+            showAlert('danger', 'Failed to load courses: ' + err.message);
+        }
+    }
+
+    async function loadStudents() {
+        const courseId = document.getElementById('courseSelect').value;
+        const date = document.getElementById('attendanceDate').value;
+        if (!courseId || !date) return;
+
+        const roster = document.getElementById('rosterContainer');
+        const empty = document.getElementById('emptyPrompt');
+        const tbody = document.getElementById('studentTableBody');
+        const saveBtn = document.getElementById('saveAttendanceBtn');
+
+        tbody.innerHTML = '<tr><td colspan="4" class="text-center py-4 text-muted">Loading enrolled students...</td></tr>';
+        roster.classList.remove('d-none');
+        empty.classList.add('d-none');
+
+        try {
+            const res = await apiFetch(`/api/courses/${courseId}/students?date=${date}`);
+            const data = await res.json();
+            if (data.status === 'success') {
+                document.getElementById('courseHeaderTitle').textContent = `${data.course.course_code} - ${data.course.course_name}`;
+                document.getElementById('rosterSubText').textContent = `Session Date: ${date} | ${data.session_exists ? 'Existing Session Loaded' : 'New Session'}`;
+                document.getElementById('totalStudentCount').textContent = data.students.length;
+
+                if (data.students.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="4" class="text-center py-4 text-muted">No students enrolled in this course yet.</td></tr>';
+                    saveBtn.disabled = true;
+                    updateLiveCounters();
+                    return;
+                }
+
+                saveBtn.disabled = false;
+                tbody.innerHTML = '';
+                data.students.forEach(s => {
+                    const isPresent = s.status === 'Present';
+                    const isAbsent = s.status === 'Absent';
+                    const isLate = s.status === 'Late';
+                    const isExcused = s.status === 'Excused';
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `
+                        <td><span class="code-pill">${escapeHtml(s.roll_number)}</span></td>
+                        <td>
+                            <div class="fw-semibold text-dark">${escapeHtml(s.name)}</div>
+                            <div class="small text-muted">${escapeHtml(s.email)}</div>
+                        </td>
+                        <td>
+                            <span class="badge bg-primary-subtle text-primary me-1">Sec ${escapeHtml(s.section)}</span>
+                            <span class="small text-muted">${escapeHtml(s.course)}</span>
+                        </td>
+                        <td class="text-center">
+                            <div class="btn-group btn-group-sm flex-wrap" role="group">
+                                <input type="radio" class="btn-check attendance-radio" name="status_${s.student_id}" id="present_${s.student_id}" value="Present" ${isPresent ? 'checked' : ''} data-student-id="${s.student_id}" onchange="updateLiveCounters()">
+                                <label class="btn btn-outline-success fw-semibold" for="present_${s.student_id}">Present</label>
+
+                                <input type="radio" class="btn-check attendance-radio" name="status_${s.student_id}" id="absent_${s.student_id}" value="Absent" ${isAbsent ? 'checked' : ''} data-student-id="${s.student_id}" onchange="updateLiveCounters()">
+                                <label class="btn btn-outline-danger fw-semibold" for="absent_${s.student_id}">Absent</label>
+
+                                <input type="radio" class="btn-check attendance-radio" name="status_${s.student_id}" id="late_${s.student_id}" value="Late" ${isLate ? 'checked' : ''} data-student-id="${s.student_id}" onchange="updateLiveCounters()">
+                                <label class="btn btn-outline-warning fw-semibold" for="late_${s.student_id}">Late</label>
+
+                                <input type="radio" class="btn-check attendance-radio" name="status_${s.student_id}" id="excused_${s.student_id}" value="Excused" ${isExcused ? 'checked' : ''} data-student-id="${s.student_id}" onchange="updateLiveCounters()">
+                                <label class="btn btn-outline-info fw-semibold" for="excused_${s.student_id}">Excused</label>
+                            </div>
+                        </td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+                updateLiveCounters();
+            } else {
+                showAlert('danger', data.message || 'Error loading student list.');
+            }
+        } catch (err) {
+            showAlert('danger', 'Error fetching student list: ' + err.message);
+        }
+    }
+
+    function updateLiveCounters() {
+        const checked = document.querySelectorAll('input.attendance-radio:checked');
+        let p = 0, a = 0, l = 0, e = 0;
+        checked.forEach(r => {
+            if (r.value === 'Present') p++;
+            else if (r.value === 'Absent') a++;
+            else if (r.value === 'Late') l++;
+            else if (r.value === 'Excused') e++;
+        });
+        document.getElementById('countPresent').textContent = p;
+        document.getElementById('countAbsent').textContent = a;
+        document.getElementById('countLate').textContent = l;
+        document.getElementById('countExcused').textContent = e;
+    }
+
+    function bulkSetAttendance(status) {
+        document.querySelectorAll(`input.attendance-radio[value="${status}"]`).forEach(r => r.checked = true);
+        updateLiveCounters();
+    }
+
+    async function submitAttendance() {
+        const courseId = document.getElementById('courseSelect').value;
+        const date = document.getElementById('attendanceDate').value;
+        const saveBtn = document.getElementById('saveAttendanceBtn');
+        const records = Array.from(document.querySelectorAll('input.attendance-radio:checked')).map(r => ({
+            student_id: parseInt(r.getAttribute('data-student-id')),
+            status: r.value
+        }));
+
+        if (!courseId || !date || records.length === 0) {
+            showAlert('warning', 'Select a course, date, and mark at least one student.');
+            return;
+        }
+
+        saveBtn.disabled = true;
+        saveBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Saving...';
+
+        try {
+            const res = await apiFetch('/api/attendance/submit', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ course_id: parseInt(courseId), attendance_date: date, records })
+            });
+            const data = await res.json();
+            if (res.ok && data.status === 'success') {
+                showAlert('success', `${data.message} (${data.records_saved} records saved for ${date})`);
+            } else {
+                showAlert('danger', data.message || 'Failed to save attendance.');
+            }
+        } catch (err) {
+            showAlert('danger', 'Network error: ' + err.message);
+        } finally {
+            saveBtn.disabled = false;
+            saveBtn.innerHTML = '<i class="bi bi-cloud-arrow-up-fill me-2"></i> Save Attendance';
+        }
+    }
+
+    function showAlert(type, message) {
+        const alert = document.getElementById('statusAlert');
+        alert.className = `alert alert-${type} shadow-sm`;
+        alert.textContent = message;
+        alert.classList.remove('d-none');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+</script>
+{% endblock %}

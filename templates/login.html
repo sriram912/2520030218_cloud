@@ -1,0 +1,157 @@
+{% extends "base.html" %}
+
+{% block title %}Login | AcademicCloud University ERP{% endblock %}
+
+{% block full_public_layout %}
+<div class="login-split-shell">
+    <div class="login-split-row">
+        <!-- Left Navy Brand Showcase (Reference Screenshot 2) -->
+        <section class="login-left-panel">
+            <div class="mb-4">
+                <svg width="170" height="170" viewBox="0 0 180 180" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="AcademicCloud Official Crest">
+                    <circle cx="90" cy="90" r="82" stroke="#FFFFFF" stroke-width="2.5" stroke-opacity="0.22" stroke-dasharray="10 6"/>
+                    <circle cx="90" cy="90" r="68" fill="#1F1F35" stroke="#FFFFFF" stroke-width="2.5" stroke-opacity="0.75"/>
+                    <circle cx="90" cy="90" r="56" fill="#292943" stroke="#13C4E8" stroke-width="1.5" stroke-opacity="0.5"/>
+                    <!-- Stylized Academic Cloud & Graduation Crest -->
+                    <path d="M56 108H123C132.94 108 141 99.94 141 90C141 80.74 134 73.11 124.96 72.12C121.65 57.76 108.79 47 93.4 47C76.62 47 62.77 59.81 61.12 76.19C51.5 77.67 44 85.94 44 96C44 102.63 49.37 108 56 108Z" fill="#FFFFFF"/>
+                    <path d="M90 59L118 73L90 87L62 73L90 59Z" fill="#292943"/>
+                    <path d="M75 81V94.5C75 99.2 81.72 103 90 103C98.28 103 105 99.2 105 94.5V81" stroke="#292943" stroke-width="4.5" stroke-linecap="round"/>
+                    <line x1="115" y1="75" x2="115" y2="95" stroke="#1769E8" stroke-width="3.5" stroke-linecap="round"/>
+                    <circle cx="115" cy="97" r="3" fill="#FFC107"/>
+                    <text x="90" y="132" text-anchor="middle" fill="#FFFFFF" font-family="Plus Jakarta Sans, Inter, sans-serif" font-size="10" font-weight="700" letter-spacing="2.2">UNIVERSITY ERP</text>
+                </svg>
+            </div>
+            <h1 class="fw-bold text-white brand-font mb-2" style="font-size: 2rem;">AcademicCloud</h1>
+            <p class="mb-0 text-light opacity-75" style="max-width: 380px; font-size: 0.94rem;">
+                Smart Academic Management. Connected Learning.
+            </p>
+        </section>
+
+        <!-- Right Centered White Card Login Column -->
+        <section class="login-right-panel">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <a href="/" class="d-flex align-items-center gap-2 text-decoration-none">
+                    {{ academic_cloud_emblem(28, False) }}
+                    <span class="fw-bold brand-font" style="color: #292943; font-size: 0.96rem;">Academic<span style="color: #1769E8;">Cloud</span></span>
+                </a>
+                <a href="/" class="topbar-icon-btn border bg-white" title="Portal Overview" aria-label="Portal Overview">
+                    <i class="bi bi-house-door"></i>
+                </a>
+            </div>
+
+            <div class="login-card-box my-auto">
+                <div class="text-center mb-4">
+                    <h2 class="fw-bold brand-font mb-1" style="font-size: 1.45rem; color: #263247;">Login</h2>
+                    <div class="text-muted small">Sign in to your university portal</div>
+                </div>
+
+                {% with messages = get_flashed_messages(with_categories=true) %}
+                    {% if messages %}
+                        {% for category, msg in messages %}
+                            <div class="alert alert-{{ category }} alert-dismissible fade show py-2 small shadow-sm" role="alert">
+                                {{ msg }}
+                                <button type="button" class="btn-close btn-sm" data-bs-dismiss="alert" aria-label="Close"></button>
+                            </div>
+                        {% endfor %}
+                    {% endif %}
+                {% endwith %}
+
+                <form action="/login" method="POST" id="loginForm">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                    <input type="hidden" name="next" value="{{ next_url or '' }}">
+
+                    <div class="erp-field-box">
+                        <label for="emailInput" class="erp-field-label">Enter University Email <span class="text-danger">*</span></label>
+                        <input type="email" class="form-control" id="emailInput" name="email"
+                               value="{{ email_prefill or '' }}"
+                               placeholder="name@university.edu" required autofocus>
+                    </div>
+
+                    <div class="erp-field-box mb-2">
+                        <label for="passwordInput" class="erp-field-label">Enter Password <span class="text-danger">*</span></label>
+                        <div class="input-group">
+                            <input type="password" class="form-control" id="passwordInput" name="password"
+                                   placeholder="Enter your password" required>
+                            <button class="btn btn-outline-secondary" type="button" onclick="togglePassword()" aria-label="Show or hide password">
+                                <i class="bi bi-eye" id="toggleEyeIcon"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="d-flex justify-content-between align-items-center mb-3 mt-2">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="rememberCheck" name="remember_me" value="1">
+                            <label class="form-check-label small text-muted" for="rememberCheck">Remember me</label>
+                        </div>
+                        <span class="badge bg-light text-secondary border small">Admin &bull; Faculty &bull; Student</span>
+                    </div>
+
+                    <div class="d-flex justify-content-center align-items-center gap-2 mb-3 small flex-wrap">
+                        <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none fw-medium" style="color: #b91c1c;"
+                                data-bs-toggle="modal" data-bs-target="#forgotPasswordModal">
+                            Forgot Password?
+                        </button>
+                        <span class="text-muted">|</span>
+                        <a href="/register" class="text-decoration-none fw-medium" style="color: #b91c1c;">
+                            Student Registration?
+                        </a>
+                    </div>
+
+                    <button type="submit" class="btn btn-erp-navy w-100 py-2">
+                        Login
+                    </button>
+                </form>
+            </div>
+
+            <div class="text-center mt-3 small text-muted">
+                Protected by CSRF &amp; Role-Based Access Control
+            </div>
+        </section>
+    </div>
+
+    <footer class="login-navy-footer">
+        &copy; 2026 AcademicCloud University Management System &bull; Smart Academic Management. Connected Learning.
+    </footer>
+</div>
+
+<!-- Local Password Recovery Guidance Modal -->
+<div class="modal fade" id="forgotPasswordModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold"><i class="bi bi-shield-lock text-primary me-2"></i>Password Recovery</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body small text-secondary">
+                <p class="mb-2">For security, AcademicCloud uses verified local/administrator password recovery:</p>
+                <ul class="mb-2 ps-3">
+                    <li><strong>Students &amp; Faculty:</strong> Request a temporary password reset from the University Administrator via the Admin Directory.</li>
+                    <li><strong>System Administrators:</strong> Reset any account password from the local terminal using:<br>
+                        <code class="d-inline-block mt-1 px-2 py-1 bg-light border rounded">flask reset-password &lt;email&gt; &lt;new_password&gt;</code>
+                    </li>
+                </ul>
+                <p class="mb-0 text-muted">Once signed in with a temporary password, update it immediately under Account Settings.</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-erp-navy btn-sm px-3" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    function togglePassword() {
+        const input = document.getElementById('passwordInput');
+        const icon = document.getElementById('toggleEyeIcon');
+        if (input.type === 'password') {
+            input.type = 'text';
+            icon.className = 'bi bi-eye-slash';
+        } else {
+            input.type = 'password';
+            icon.className = 'bi bi-eye';
+        }
+    }
+</script>
+{% endblock %}

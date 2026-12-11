@@ -1,0 +1,503 @@
+{% extends "base.html" %}
+
+{% block title %}Admin Console | AcademicCloud{% endblock %}
+
+{% block content %}
+<div id="adminAlert" class="alert d-none shadow-sm mb-3"></div>
+
+<!-- Centered Welcome Section (Reference Screenshot 1) -->
+<div class="welcome-heading-block">
+    <h2 class="welcome-heading-title">Welcome, {{ current_user.name }}</h2>
+    <div class="welcome-heading-sub">AcademicCloud Administration &amp; Institutional Governance Console</div>
+</div>
+
+<!-- Reference 2x2 Circular Icon Statistics Cards -->
+<div class="hero-stats-grid">
+    <div class="row g-4">
+        <div class="col-12 col-sm-6">
+            <a href="#directorySection" class="hero-stat-card" onclick="activateAdminTab('tabStudentsBtn')">
+                <div class="hero-stat-icon circle-blue">
+                    <i class="bi bi-mortarboard-fill"></i>
+                </div>
+                <div class="hero-stat-footer">
+                    <span class="hero-stat-title">Total Students</span>
+                    <span class="hero-badge-yellow" id="admStudents">0</span>
+                </div>
+            </a>
+        </div>
+        <div class="col-12 col-sm-6">
+            <a href="#directorySection" class="hero-stat-card" onclick="activateAdminTab('facultyTabBtn')">
+                <div class="hero-stat-icon circle-cyan">
+                    <i class="bi bi-person-badge-fill"></i>
+                </div>
+                <div class="hero-stat-footer">
+                    <span class="hero-stat-title">Total Faculty</span>
+                    <span class="hero-badge-yellow" id="admFaculty">0</span>
+                </div>
+            </a>
+        </div>
+        <div class="col-12 col-sm-6">
+            <a href="#allocationsSection" class="hero-stat-card">
+                <div class="hero-stat-icon circle-green">
+                    <i class="bi bi-book-fill"></i>
+                </div>
+                <div class="hero-stat-footer">
+                    <span class="hero-stat-title">Total Courses</span>
+                    <span class="hero-badge-yellow" id="admCourses">0</span>
+                </div>
+            </a>
+        </div>
+        <div class="col-12 col-sm-6">
+            <a href="#allocationsSection" class="hero-stat-card" data-bs-toggle="modal" data-bs-target="#manageEnrollmentModal">
+                <div class="hero-stat-icon circle-blue">
+                    <i class="bi bi-journal-check"></i>
+                </div>
+                <div class="hero-stat-footer">
+                    <span class="hero-stat-title">Total Enrollments</span>
+                    <span class="hero-badge-yellow" id="admEnrollments">0</span>
+                </div>
+            </a>
+        </div>
+    </div>
+</div>
+
+<!-- Secondary Academic Overview Analytics Strip -->
+<div class="erp-card p-3 px-4 mb-4" id="analyticsSection">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+        <div class="d-flex flex-wrap gap-4 small">
+            <span>Assignments Published: <strong id="admAssignments">0</strong></span>
+            <span>Institution Avg Attendance: <strong class="text-success" id="admAttAvg">--%</strong></span>
+            <span>Institution Avg Score: <strong class="text-primary" id="admMarksAvg">--%</strong></span>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <button class="btn btn-outline-dark btn-sm fw-semibold" data-bs-toggle="modal" data-bs-target="#manageEnrollmentModal">
+                <i class="bi bi-journal-check me-1"></i> Manage Enrollments
+            </button>
+            <button class="btn btn-outline-primary btn-sm fw-semibold" data-bs-toggle="modal" data-bs-target="#addFacultyModal">
+                <i class="bi bi-person-plus me-1"></i> Add Faculty
+            </button>
+            <button class="btn btn-erp-navy btn-sm" data-bs-toggle="modal" data-bs-target="#addCourseModal">
+                <i class="bi bi-plus-circle me-1"></i> Add Course
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Faculty-Course Allocation & Course Management -->
+<div class="erp-card p-4 mb-4" id="allocationsSection">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+        <div>
+            <h5 class="fw-bold mb-0"><i class="bi bi-diagram-3-fill text-primary me-2"></i>Faculty-Course Allocation &amp; Courses</h5>
+            <small class="text-muted">Assign or reassign faculty to courses; updates student and faculty portals immediately</small>
+        </div>
+    </div>
+    <div class="table-responsive">
+        <table class="table erp-table mb-0">
+            <thead>
+                <tr>
+                    <th>Code</th>
+                    <th>Course Name</th>
+                    <th>Enrolled</th>
+                    <th>Assigned Faculty</th>
+                    <th style="width: 140px;">Action</th>
+                </tr>
+            </thead>
+            <tbody id="adminCoursesBody"></tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Students & Faculty Directory Tabs -->
+<div class="erp-card p-4" id="directorySection">
+    <ul class="nav nav-tabs mb-3" role="tablist">
+        <li class="nav-item">
+            <button id="tabStudentsBtn" class="nav-link active fw-semibold" data-bs-toggle="tab" data-bs-target="#tabStudents" type="button">
+                <i class="bi bi-mortarboard me-1"></i> Student Accounts
+            </button>
+        </li>
+        <li class="nav-item">
+            <button id="facultyTabBtn" class="nav-link fw-semibold" data-bs-toggle="tab" data-bs-target="#tabFaculty" type="button">
+                <i class="bi bi-person-badge me-1"></i> Faculty Directory
+            </button>
+        </li>
+    </ul>
+
+    <div class="tab-content">
+        <div class="tab-pane fade show active" id="tabStudents">
+            <div class="table-responsive">
+                <table class="table erp-table mb-0">
+                    <thead>
+                        <tr>
+                            <th>Roll No</th>
+                            <th>Student</th>
+                            <th>Department &amp; Program</th>
+                            <th>Year / Sec</th>
+                            <th>Enrolled Courses</th>
+                            <th>Status</th>
+                            <th>Control</th>
+                        </tr>
+                    </thead>
+                    <tbody id="adminStudentsBody"></tbody>
+                </table>
+            </div>
+        </div>
+        <div class="tab-pane fade" id="tabFaculty">
+            <div class="table-responsive">
+                <table class="table erp-table mb-0">
+                    <thead>
+                        <tr>
+                            <th>Faculty Member</th>
+                            <th>Department</th>
+                            <th>Assigned Courses</th>
+                            <th>Status</th>
+                            <th>Control</th>
+                        </tr>
+                    </thead>
+                    <tbody id="adminFacultyBody"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Add Faculty Modal -->
+<div class="modal fade" id="addFacultyModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold">Add Faculty Account</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form onsubmit="event.preventDefault(); createFaculty();">
+                <div class="modal-body d-grid gap-3">
+                    <div>
+                        <label class="form-label small fw-semibold text-secondary">FULL NAME</label>
+                        <input type="text" id="newFacName" class="form-control" required>
+                    </div>
+                    <div>
+                        <label class="form-label small fw-semibold text-secondary">UNIVERSITY EMAIL</label>
+                        <input type="email" id="newFacEmail" class="form-control" required>
+                    </div>
+                    <div>
+                        <label class="form-label small fw-semibold text-secondary">DEPARTMENT</label>
+                        <input type="text" id="newFacDept" class="form-control" value="Computer Science & Engineering" required>
+                    </div>
+                    <div>
+                        <label class="form-label small fw-semibold text-secondary">INITIAL PASSWORD</label>
+                        <input type="password" id="newFacPwd" class="form-control" placeholder="Min 8 chars, A-z, 0-9" required>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-erp-navy btn-sm px-3">Create Faculty</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Add Course Modal -->
+<div class="modal fade" id="addCourseModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold">Create New Course</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form onsubmit="event.preventDefault(); createCourse();">
+                <div class="modal-body d-grid gap-3">
+                    <div>
+                        <label class="form-label small fw-semibold text-secondary">COURSE CODE</label>
+                        <input type="text" id="newCourseCode" class="form-control text-uppercase" placeholder="e.g. CS405" required>
+                    </div>
+                    <div>
+                        <label class="form-label small fw-semibold text-secondary">COURSE NAME</label>
+                        <input type="text" id="newCourseName" class="form-control" placeholder="e.g. Cloud Security Operations" required>
+                    </div>
+                    <div>
+                        <label class="form-label small fw-semibold text-secondary">ASSIGN FACULTY (OPTIONAL)</label>
+                        <select id="newCourseFaculty" class="form-select"></select>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-erp-navy btn-sm px-3">Create Course</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Manage Enrollment Modal -->
+<div class="modal fade" id="manageEnrollmentModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold">Manage Student Enrollment</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body d-grid gap-3">
+                <div>
+                    <label class="form-label small fw-semibold text-secondary">SELECT STUDENT</label>
+                    <select id="enrollStudentId" class="form-select"></select>
+                </div>
+                <div>
+                    <label class="form-label small fw-semibold text-secondary">SELECT COURSE</label>
+                    <select id="enrollCourseId" class="form-select"></select>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-danger btn-sm" onclick="manageEnrollment('unenroll')">Unenroll Student</button>
+                <button type="button" class="btn btn-erp-navy btn-sm px-3" onclick="manageEnrollment('enroll')">Enroll Student</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Reset User Password Modal -->
+<div class="modal fade" id="resetPwdModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold">Reset Account Password</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form onsubmit="event.preventDefault(); submitAdminPasswordReset();">
+                <div class="modal-body">
+                    <input type="hidden" id="resetPwdUserId">
+                    <p class="small text-muted mb-3">Setting a new temporary password for <strong id="resetPwdEmail" class="text-dark"></strong>.</p>
+                    <label class="form-label small fw-semibold text-secondary">NEW PASSWORD</label>
+                    <input type="password" id="resetPwdInput" class="form-control" minlength="8" placeholder="Min 8 chars, upper, lower, digit" required>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-erp-navy btn-sm px-3">Update Password</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    let adminFacultyList = [];
+
+    document.addEventListener('DOMContentLoaded', () => {
+        loadAdminOverview();
+        if (window.location.hash === '#facultyTabBtn') {
+            activateAdminTab('facultyTabBtn');
+        }
+    });
+
+    function activateAdminTab(tabBtnId) {
+        const btn = document.getElementById(tabBtnId);
+        if (btn) {
+            bootstrap.Tab.getOrCreateInstance(btn).show();
+        }
+    }
+
+    function showAdminAlert(type, msg) {
+        const el = document.getElementById('adminAlert');
+        el.className = `alert alert-${type} shadow-sm mb-3`;
+        el.textContent = msg;
+        el.classList.remove('d-none');
+    }
+
+    async function loadAdminOverview() {
+        const res = await apiFetch('/api/admin/overview');
+        const data = await res.json();
+        if (!res.ok || data.status !== 'success') return;
+
+        adminFacultyList = data.faculty;
+        const m = data.metrics;
+        document.getElementById('admStudents').textContent = m.total_students;
+        document.getElementById('admFaculty').textContent = m.total_faculty;
+        document.getElementById('admCourses').textContent = m.total_courses;
+        document.getElementById('admEnrollments').textContent = m.total_enrollments ?? 0;
+        document.getElementById('admAssignments').textContent = m.total_assignments;
+        document.getElementById('admAttAvg').textContent = `${m.avg_attendance}%`;
+        document.getElementById('admMarksAvg').textContent = `${m.avg_marks}%`;
+
+        // Populate Add Course faculty select & Manage Enrollment dropdowns
+        const facSelect = document.getElementById('newCourseFaculty');
+        facSelect.innerHTML = '<option value="">-- Faculty assignment pending --</option>' +
+            adminFacultyList.map(f => `<option value="${f.faculty_id}">${escapeHtml(f.name)} (${escapeHtml(f.department)})</option>`).join('');
+
+        document.getElementById('enrollStudentId').innerHTML = data.students.map(s =>
+            `<option value="${s.student_id}">${escapeHtml(s.name)} (${escapeHtml(s.roll_number)})</option>`
+        ).join('');
+        document.getElementById('enrollCourseId').innerHTML = data.courses.map(c =>
+            `<option value="${c.course_id}">${escapeHtml(c.course_code)}: ${escapeHtml(c.course_name)}</option>`
+        ).join('');
+
+        // Courses allocation table
+        const cBody = document.getElementById('adminCoursesBody');
+        cBody.innerHTML = data.courses.map(c => {
+            const opts = ['<option value="">Faculty assignment pending</option>'].concat(
+                adminFacultyList.map(f => `<option value="${f.faculty_id}" ${c.faculty_id === f.faculty_id ? 'selected' : ''}>${escapeHtml(f.name)} (${escapeHtml(f.department)})</option>`)
+            ).join('');
+            return `
+                <tr>
+                    <td><span class="code-pill">${escapeHtml(c.course_code)}</span></td>
+                    <td class="fw-semibold">${escapeHtml(c.course_name)}</td>
+                    <td><span class="badge bg-light text-dark border">${c.enrolled_count} Students</span></td>
+                    <td>
+                        <select id="assignFac_${c.course_id}" class="form-select form-select-sm">${opts}</select>
+                    </td>
+                    <td>
+                        <button class="btn btn-outline-primary btn-sm w-100 fw-semibold" onclick="assignFaculty(${c.course_id})">Update</button>
+                    </td>
+                </tr>
+            `;
+        }).join('');
+
+        // Students table
+        const sBody = document.getElementById('adminStudentsBody');
+        sBody.innerHTML = data.students.map(s => `
+            <tr>
+                <td><span class="code-pill">${escapeHtml(s.roll_number)}</span></td>
+                <td>
+                    <div class="fw-semibold">${escapeHtml(s.name)}</div>
+                    <div class="small text-muted">${escapeHtml(s.email)}</div>
+                </td>
+                <td class="small">
+                    <div class="fw-medium">${escapeHtml(s.program)}</div>
+                    <div class="text-muted">${escapeHtml(s.department)}</div>
+                </td>
+                <td class="small">Yr ${s.year_of_study} / Sec ${escapeHtml(s.section)}</td>
+                <td>${s.enrolled_courses.map(cc => `<span class="code-pill me-1">${escapeHtml(cc)}</span>`).join('') || '<span class="text-muted small">None</span>'}</td>
+                <td><span class="badge ${s.is_active ? 'bg-success-subtle text-success' : 'bg-danger-subtle text-danger'}">${s.is_active ? 'Active' : 'Inactive'}</span></td>
+                <td>
+                    <div class="d-flex flex-wrap gap-1">
+                        <button class="btn btn-sm ${s.is_active ? 'btn-outline-danger' : 'btn-outline-success'}" onclick="toggleUserActive(${s.user_id})">
+                            ${s.is_active ? 'Deactivate' : 'Activate'}
+                        </button>
+                        <button class="btn btn-sm btn-outline-secondary" data-user-id="${s.user_id}" data-email="${escapeHtml(s.email)}" onclick="openResetModalFromBtn(this)" title="Reset Password">
+                            <i class="bi bi-key"></i>
+                        </button>
+                    </div>
+                </td>
+            </tr>
+        `).join('');
+
+        // Faculty table
+        const fBody = document.getElementById('adminFacultyBody');
+        fBody.innerHTML = data.faculty.map(f => `
+            <tr>
+                <td>
+                    <div class="fw-semibold">${escapeHtml(f.name)}</div>
+                    <div class="small text-muted">${escapeHtml(f.email)}</div>
+                </td>
+                <td class="small text-muted">${escapeHtml(f.department)}</td>
+                <td>${f.assigned_courses.map(cc => `<span class="code-pill me-1">${escapeHtml(cc)}</span>`).join('') || '<span class="text-muted small">Unassigned</span>'}</td>
+                <td><span class="badge ${f.is_active ? 'bg-success-subtle text-success' : 'bg-danger-subtle text-danger'}">${f.is_active ? 'Active' : 'Inactive'}</span></td>
+                <td>
+                    <div class="d-flex flex-wrap gap-1">
+                        <button class="btn btn-sm ${f.is_active ? 'btn-outline-danger' : 'btn-outline-success'}" onclick="toggleUserActive(${f.user_id})">
+                            ${f.is_active ? 'Deactivate' : 'Activate'}
+                        </button>
+                        <button class="btn btn-sm btn-outline-secondary" data-user-id="${f.user_id}" data-email="${escapeHtml(f.email)}" onclick="openResetModalFromBtn(this)" title="Reset Password">
+                            <i class="bi bi-key"></i>
+                        </button>
+                    </div>
+                </td>
+            </tr>
+        `).join('');
+    }
+
+    async function assignFaculty(courseId) {
+        const facultyId = document.getElementById(`assignFac_${courseId}`).value || null;
+        const res = await apiFetch(`/api/admin/courses/${courseId}/assign-faculty`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ faculty_id: facultyId })
+        });
+        const data = await res.json();
+        showAdminAlert(res.ok ? 'success' : 'danger', data.message);
+        if (res.ok) loadAdminOverview();
+    }
+
+    async function createFaculty() {
+        const res = await apiFetch('/api/admin/faculty', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                name: document.getElementById('newFacName').value,
+                email: document.getElementById('newFacEmail').value,
+                department: document.getElementById('newFacDept').value,
+                password: document.getElementById('newFacPwd').value
+            })
+        });
+        const data = await res.json();
+        showAdminAlert(res.ok ? 'success' : 'danger', data.message);
+        if (res.ok) {
+            bootstrap.Modal.getInstance(document.getElementById('addFacultyModal')).hide();
+            loadAdminOverview();
+        }
+    }
+
+    async function createCourse() {
+        const res = await apiFetch('/api/admin/courses', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                course_code: document.getElementById('newCourseCode').value,
+                course_name: document.getElementById('newCourseName').value,
+                faculty_id: document.getElementById('newCourseFaculty').value || null
+            })
+        });
+        const data = await res.json();
+        showAdminAlert(res.ok ? 'success' : 'danger', data.message);
+        if (res.ok) {
+            bootstrap.Modal.getInstance(document.getElementById('addCourseModal')).hide();
+            loadAdminOverview();
+        }
+    }
+
+    async function toggleUserActive(userId) {
+        const res = await apiFetch(`/api/admin/users/${userId}/toggle-active`, { method: 'POST' });
+        const data = await res.json();
+        showAdminAlert(res.ok ? 'success' : 'danger', data.message);
+        if (res.ok) loadAdminOverview();
+    }
+
+    async function manageEnrollment(action) {
+        const student_id = document.getElementById('enrollStudentId').value;
+        const course_id = document.getElementById('enrollCourseId').value;
+        const res = await apiFetch('/api/admin/enrollments', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ student_id, course_id, action })
+        });
+        const data = await res.json();
+        showAdminAlert(res.ok ? 'success' : 'warning', data.message);
+        if (res.ok) {
+            bootstrap.Modal.getInstance(document.getElementById('manageEnrollmentModal')).hide();
+            loadAdminOverview();
+        }
+    }
+
+    function openResetModalFromBtn(btn) {
+        document.getElementById('resetPwdUserId').value = btn.getAttribute('data-user-id');
+        document.getElementById('resetPwdEmail').textContent = btn.getAttribute('data-email');
+        document.getElementById('resetPwdInput').value = '';
+        new bootstrap.Modal(document.getElementById('resetPwdModal')).show();
+    }
+
+    async function submitAdminPasswordReset() {
+        const uid = document.getElementById('resetPwdUserId').value;
+        const pwd = document.getElementById('resetPwdInput').value;
+        const res = await apiFetch(`/api/admin/users/${uid}/reset-password`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ new_password: pwd })
+        });
+        const data = await res.json();
+        showAdminAlert(res.ok ? 'success' : 'danger', data.message);
+        if (res.ok) {
+            bootstrap.Modal.getInstance(document.getElementById('resetPwdModal')).hide();
+        }
+    }
+</script>
+{% endblock %}

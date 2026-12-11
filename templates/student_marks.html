@@ -1,0 +1,178 @@
+{% extends "base.html" %}
+
+{% block title %}My Internal Marks | AcademicCloud{% endblock %}
+{% block page_heading %}Marks &amp; Academic Performance{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+    <div>
+        <h3 class="fw-bold text-dark mb-1"><i class="bi bi-bar-chart-line text-success me-2"></i>Internal Marks &amp; Grade Report</h3>
+        <p class="text-muted small mb-0">Subject-wise assessment scores, percentages, and letter grade evaluation.</p>
+    </div>
+</div>
+
+<!-- Profile / Admin Selector Bar -->
+<div class="erp-card p-3 px-4 mb-4">
+    <div class="row g-3 align-items-center">
+        <div class="col-md-5 {% if current_user.role != 'Admin' %}d-none{% endif %}">
+            <label for="studentSelect" class="form-label fw-semibold text-secondary small mb-1">INSPECT STUDENT</label>
+            <select id="studentSelect" class="form-select form-select-sm" onchange="loadStudentMarks()"></select>
+        </div>
+        <div class="{% if current_user.role == 'Admin' %}col-md-7{% else %}col-12{% endif %}">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 small">
+                <span>Student: <strong id="profileName">-</strong></span>
+                <span>Roll No: <span class="code-pill" id="profileRoll">-</span></span>
+                <span>Section: <strong id="profileSec">-</strong></span>
+                <span>Program: <strong id="profileBranch">-</strong></span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- KPI Row -->
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="kpi-card">
+            <div>
+                <div class="kpi-label">Total Score</div>
+                <div class="kpi-value"><span id="metricTotalObtained">0</span> <small class="text-muted fs-6" id="metricTotalMax">/ 0</small></div>
+            </div>
+            <div class="kpi-icon bg-primary-subtle text-primary"><i class="bi bi-calculator"></i></div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="kpi-card">
+            <div>
+                <div class="kpi-label">Cumulative Percentage</div>
+                <div class="kpi-value text-success" id="metricOverallPercentage">0%</div>
+            </div>
+            <div class="kpi-icon bg-success-subtle text-success"><i class="bi bi-percent"></i></div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="kpi-card">
+            <div>
+                <div class="kpi-label">Academic Standing</div>
+                <div class="kpi-value fs-5 mt-1" id="metricStanding">-</div>
+            </div>
+            <div class="kpi-icon bg-info-subtle text-info"><i class="bi bi-award-fill"></i></div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4" id="coursesMarksContainer">
+    <div class="col-12 text-center py-5 text-muted">Loading marks...</div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    let studentsList = [];
+    document.addEventListener("DOMContentLoaded", fetchStudents);
+
+    async function fetchStudents() {
+        const res = await apiFetch('/api/students');
+        const data = await res.json();
+        if (data.status === 'success' && data.students.length > 0) {
+            studentsList = data.students;
+            const select = document.getElementById('studentSelect');
+            select.innerHTML = data.students.map((s, i) => `<option value="${s.student_id}" ${i===0?'selected':''}>${escapeHtml(s.name)} (${escapeHtml(s.roll_number)})</option>`).join('');
+            loadStudentMarks();
+        }
+    }
+
+    async function loadStudentMarks() {
+        const studentId = document.getElementById('studentSelect').value;
+        const st = studentsList.find(s => s.student_id == studentId);
+        if (st) {
+            document.getElementById('profileName').textContent = st.name;
+            document.getElementById('profileRoll').textContent = st.roll_number;
+            document.getElementById('profileSec').textContent = st.section;
+            document.getElementById('profileBranch').textContent = st.course;
+        }
+        const res = await apiFetch(`/api/student/${studentId}/marks`);
+        const data = await res.json();
+        if (data.status === 'success') renderMarksDashboard(data);
+    }
+
+    function renderMarksDashboard(data) {
+        document.getElementById('metricTotalObtained').textContent = data.overall.total_obtained.toFixed(1);
+        document.getElementById('metricTotalMax').textContent = `/ ${data.overall.total_maximum.toFixed(1)}`;
+        document.getElementById('metricOverallPercentage').textContent = `${data.overall.percentage}%`;
+
+        const pct = data.overall.percentage;
+        const standingEl = document.getElementById('metricStanding');
+        if (pct >= 80) {
+            standingEl.textContent = `Distinction (${data.overall.grade})`;
+            standingEl.className = 'kpi-value fs-5 mt-1 text-success';
+        } else if (pct >= 60) {
+            standingEl.textContent = `First Class (${data.overall.grade})`;
+            standingEl.className = 'kpi-value fs-5 mt-1 text-primary';
+        } else if (pct > 0) {
+            standingEl.textContent = `Pass (${data.overall.grade})`;
+            standingEl.className = 'kpi-value fs-5 mt-1 text-warning';
+        } else {
+            standingEl.textContent = 'Awaiting Grades';
+            standingEl.className = 'kpi-value fs-5 mt-1 text-muted';
+        }
+
+        const container = document.getElementById('coursesMarksContainer');
+        if (data.courses.length === 0) {
+            container.innerHTML = '<div class="col-12 text-center py-5 text-muted">No enrolled courses found.</div>';
+            return;
+        }
+
+        container.innerHTML = data.courses.map(c => {
+            const rows = c.assessments.length === 0
+                ? '<tr><td colspan="4" class="text-center text-muted py-3">No assessments created yet.</td></tr>'
+                : c.assessments.map(a => {
+                    const markDisplay = a.obtained_marks !== null ? `${a.obtained_marks.toFixed(1)} / ${a.maximum_marks.toFixed(1)}` : 'Pending';
+                    const badgeClass = a.percentage === null ? 'bg-secondary-subtle text-secondary' : (a.percentage >= 75 ? 'bg-success-subtle text-success' : (a.percentage >= 40 ? 'bg-primary-subtle text-primary' : 'bg-danger-subtle text-danger'));
+                    return `
+                        <tr>
+                            <td class="fw-semibold">${escapeHtml(a.assessment_name)}</td>
+                            <td><span class="code-pill">${markDisplay}</span></td>
+                            <td class="text-center"><span class="badge ${badgeClass}">${a.percentage !== null ? a.percentage + '%' : '-'}</span></td>
+                            <td class="text-end"><span class="badge bg-light text-dark border">${escapeHtml(a.grade)}</span></td>
+                        </tr>
+                    `;
+                }).join('');
+
+            const barColor = c.percentage >= 75 ? 'bg-success' : (c.percentage >= 40 ? 'bg-primary' : 'bg-danger');
+            return `
+                <div class="col-lg-6">
+                    <div class="erp-card p-4 h-100 border-top border-4 border-primary">
+                        <div class="d-flex justify-content-between align-items-start mb-2">
+                            <div>
+                                <span class="code-pill">${escapeHtml(c.course_code)}</span>
+                                <h5 class="fw-bold text-dark mt-2 mb-0">${escapeHtml(c.course_name)}</h5>
+                                <small class="text-muted">Faculty: ${escapeHtml(c.faculty_name)}</small>
+                            </div>
+                            <div class="text-end">
+                                <div class="fs-2 fw-bold text-primary">${c.percentage}%</div>
+                                <span class="badge bg-primary-subtle text-primary">Grade: ${escapeHtml(c.grade)}</span>
+                            </div>
+                        </div>
+                        <div class="progress-erp my-3">
+                            <div class="progress-bar ${barColor}" style="width:${c.percentage}%"></div>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="table erp-table table-sm mb-0">
+                                <thead>
+                                    <tr>
+                                        <th>Assessment</th>
+                                        <th>Score</th>
+                                        <th class="text-center">%</th>
+                                        <th class="text-end">Grade</th>
+                                    </tr>
+                                </thead>
+                                <tbody>${rows}</tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }).join('');
+    }
+</script>
+{% endblock %}

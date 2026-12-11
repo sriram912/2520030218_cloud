@@ -1,0 +1,162 @@
+{% extends "base.html" %}
+
+{% block title %}My Profile | AcademicCloud{% endblock %}
+{% block page_heading %}Account &amp; Academic Profile{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+    <!-- Left Column: Profile Summary & Update -->
+    <div class="col-lg-5">
+        <div class="erp-card p-4 mb-4">
+            <div class="d-flex align-items-center gap-3 pb-3 mb-3 border-bottom">
+                {% if user.profile_picture %}
+                    <img src="/uploads/profiles/{{ user.profile_picture }}" class="avatar-circle avatar-lg" alt="Profile Photo">
+                {% else %}
+                    <span class="avatar-circle avatar-lg">{{ user.name[0]|upper }}</span>
+                {% endif %}
+                <div>
+                    <h4 class="fw-bold mb-1">{{ user.name }}</h4>
+                    <div class="text-muted small">{{ user.email }}</div>
+                    <span class="badge bg-primary-subtle text-primary mt-1">{{ user.role }}</span>
+                    {% if student %}
+                        <span class="code-pill ms-1">{{ student.roll_number }}</span>
+                    {% endif %}
+                </div>
+            </div>
+
+            <form action="/profile" method="POST" enctype="multipart/form-data">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <input type="hidden" name="action" value="update_profile">
+
+                <div class="mb-3">
+                    <label class="form-label fw-semibold small text-secondary">FULL NAME</label>
+                    <input type="text" name="name" class="form-control" value="{{ user.name }}" required>
+                </div>
+
+                {% if student %}
+                <div class="row g-2 mb-3">
+                    <div class="col-8">
+                        <label class="form-label fw-semibold small text-secondary">DEPARTMENT</label>
+                        <input type="text" name="department" class="form-control" value="{{ student.department }}">
+                    </div>
+                    <div class="col-4">
+                        <label class="form-label fw-semibold small text-secondary">SECTION</label>
+                        <input type="text" name="section" class="form-control text-uppercase" value="{{ student.section }}">
+                    </div>
+                </div>
+                <div class="row g-2 mb-3 small text-muted bg-light p-2 rounded border">
+                    <div class="col-6">Program: <strong class="text-dark">{{ student.course }}</strong></div>
+                    <div class="col-6">Year of Study: <strong class="text-dark">Year {{ student.year_of_study }}</strong></div>
+                </div>
+                {% elif faculty %}
+                <div class="mb-3">
+                    <label class="form-label fw-semibold small text-secondary">DEPARTMENT</label>
+                    <input type="text" name="department" class="form-control" value="{{ faculty.department }}">
+                </div>
+                {% endif %}
+
+                <div class="mb-3">
+                    <label class="form-label fw-semibold small text-secondary">PROFILE PICTURE (PNG / JPG)</label>
+                    <input type="file" name="profile_picture" class="form-control" accept=".png,.jpg,.jpeg">
+                </div>
+
+                <button type="submit" class="btn btn-erp-navy w-100">
+                    <i class="bi bi-save me-1"></i> Save Profile Changes
+                </button>
+            </form>
+        </div>
+
+        <!-- Change Password Card -->
+        <div class="erp-card p-4" id="securitySection">
+            <h5 class="fw-bold mb-3"><i class="bi bi-key text-primary me-2"></i>Change Password</h5>
+            <form action="/profile" method="POST">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <input type="hidden" name="action" value="change_password">
+                <div class="mb-2">
+                    <label class="form-label small fw-semibold text-secondary">CURRENT PASSWORD</label>
+                    <input type="password" name="current_password" class="form-control" required>
+                </div>
+                <div class="mb-2">
+                    <label class="form-label small fw-semibold text-secondary">NEW PASSWORD</label>
+                    <input type="password" name="new_password" class="form-control" placeholder="Min 8 chars, A-z, 0-9" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold text-secondary">CONFIRM NEW PASSWORD</label>
+                    <input type="password" name="confirm_password" class="form-control" required>
+                </div>
+                <button type="submit" class="btn btn-outline-dark w-100 fw-semibold">Update Password</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Right Column: Matched Faculty / Assigned Courses -->
+    <div class="col-lg-7">
+        <div class="erp-card p-4 h-100">
+            {% if student %}
+                <h5 class="fw-bold mb-1"><i class="bi bi-people-fill text-primary me-2"></i>Registered Courses &amp; Assigned Faculty</h5>
+                <p class="text-muted small mb-3">Faculty members matched via live Course &amp; Enrollment records.</p>
+                {% if enrolled_faculty_matches %}
+                <div class="table-responsive">
+                    <table class="table erp-table mb-0">
+                        <thead>
+                            <tr>
+                                <th>Course</th>
+                                <th>Assigned Faculty</th>
+                                <th>Department</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in enrolled_faculty_matches %}
+                            <tr>
+                                <td>
+                                    <span class="code-pill">{{ item.course_code }}</span>
+                                    <div class="fw-semibold mt-1">{{ item.course_name }}</div>
+                                </td>
+                                <td>
+                                    {% if item.faculty.status == 'Assigned' %}
+                                        <div class="fw-semibold">{{ item.faculty.name }}</div>
+                                        <div class="small text-muted">{{ item.faculty.email }}</div>
+                                    {% else %}
+                                        <span class="badge bg-warning-subtle text-warning">Faculty assignment pending</span>
+                                    {% endif %}
+                                </td>
+                                <td class="small text-muted">{{ item.faculty.department or '-' }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                    <div class="alert alert-light border text-muted">No course enrollments yet. Visit your <a href="/student/dashboard">Dashboard</a> to enroll in courses.</div>
+                {% endif %}
+            {% elif faculty %}
+                <h5 class="fw-bold mb-1"><i class="bi bi-journal-bookmark-fill text-primary me-2"></i>Assigned Teaching Courses</h5>
+                <p class="text-muted small mb-3">Courses currently allocated to your faculty profile.</p>
+                <div class="table-responsive">
+                    <table class="table erp-table mb-0">
+                        <thead>
+                            <tr>
+                                <th>Code</th>
+                                <th>Course Name</th>
+                                <th>Enrolled Students</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for c in assigned_courses %}
+                            <tr>
+                                <td><span class="code-pill">{{ c.course_code }}</span></td>
+                                <td class="fw-semibold">{{ c.course_name }}</td>
+                                <td><span class="badge bg-primary-subtle text-primary">{{ c.enrollments|length }} Students</span></td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <h5 class="fw-bold mb-2"><i class="bi bi-shield-lock-fill text-dark me-2"></i>System Administrator Privileges</h5>
+                <p class="text-muted small">You have full administrative access to manage faculty accounts, courses, faculty-course assignments, and student accounts from the <a href="/admin/dashboard">Admin Console</a>.</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

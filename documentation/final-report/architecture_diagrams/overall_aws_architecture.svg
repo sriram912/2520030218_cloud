@@ -1,0 +1,125 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 650" width="100%" height="100%" style="background-color:#ffffff; font-family:'Segoe UI', Arial, sans-serif;">
+  <defs>
+    <filter id="shadow" x="-5%" y="-5%" width="110%" height="110%">
+      <feDropShadow dx="2" dy="2" stdDeviation="3" flood-opacity="0.15"/>
+    </filter>
+    <linearGradient id="headerGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#1e3a8a"/>
+      <stop offset="100%" stop-color="#3b82f6"/>
+    </linearGradient>
+    <marker id="arrow" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569"/>
+    </marker>
+    <marker id="arrow-blue" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#2563eb"/>
+    </marker>
+    <marker id="arrow-green" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#059669"/>
+    </marker>
+  </defs>
+
+  <!-- Title Banner -->
+  <rect x="20" y="15" width="960" height="45" rx="8" fill="url(#headerGrad)"/>
+  <text x="500" y="43" fill="#ffffff" font-size="18" font-weight="bold" text-anchor="middle">Cloud-Based Student Academic Management System - AWS Architecture (ap-south-1)</text>
+
+  <!-- External Users & Internet -->
+  <rect x="40" y="90" width="160" height="180" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2" filter="url(#shadow)"/>
+  <text x="120" y="115" fill="#0f172a" font-size="14" font-weight="bold" text-anchor="middle">Clients &amp; Admin</text>
+  
+  <rect x="55" y="130" width="130" height="35" rx="6" fill="#e0f2fe" stroke="#0284c7"/>
+  <text x="120" y="152" fill="#0369a1" font-size="12" font-weight="bold" text-anchor="middle">Faculty / Students</text>
+
+  <rect x="55" y="175" width="130" height="35" rx="6" fill="#fef3c7" stroke="#d97706"/>
+  <text x="120" y="197" fill="#b45309" font-size="12" font-weight="bold" text-anchor="middle">Admin (SSH :22)</text>
+
+  <rect x="55" y="220" width="130" height="35" rx="6" fill="#f1f5f9" stroke="#64748b"/>
+  <text x="120" y="242" fill="#334155" font-size="11" text-anchor="middle">Web Browser (HTTP :80)</text>
+
+  <!-- Internet Gateway -->
+  <rect x="250" y="145" width="80" height="70" rx="8" fill="#ffedd5" stroke="#ea580c" stroke-width="2" filter="url(#shadow)"/>
+  <text x="290" y="175" fill="#c2410c" font-size="12" font-weight="bold" text-anchor="middle">Internet</text>
+  <text x="290" y="195" fill="#c2410c" font-size="12" font-weight="bold" text-anchor="middle">Gateway</text>
+
+  <!-- Connector from Users to IGW -->
+  <line x1="200" y1="180" x2="245" y2="180" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <!-- AWS Cloud Boundary -->
+  <rect x="370" y="80" width="600" height="540" rx="12" fill="#f8fafc" stroke="#f59e0b" stroke-width="2" stroke-dasharray="6,4"/>
+  <text x="390" y="105" fill="#b45309" font-size="14" font-weight="bold">AWS Cloud (Region: ap-south-1 Mumbai)</text>
+
+  <!-- VPC Container -->
+  <rect x="390" y="125" width="560" height="380" rx="10" fill="#ffffff" stroke="#3b82f6" stroke-width="2" filter="url(#shadow)"/>
+  <text x="410" y="150" fill="#1d4ed8" font-size="13" font-weight="bold">VPC: student-academic-mgmt-dev-vpc (10.0.0.0/16)</text>
+
+  <!-- Public Subnet (Web Tier) -->
+  <rect x="410" y="170" width="250" height="315" rx="8" fill="#f0fdf4" stroke="#22c55e" stroke-width="2"/>
+  <text x="535" y="195" fill="#15803d" font-size="12" font-weight="bold" text-anchor="middle">Public Subnet (10.0.1.0/24 - AZ 1a)</text>
+
+  <!-- EC2 Box inside Public Subnet -->
+  <rect x="430" y="215" width="210" height="250" rx="8" fill="#ffffff" stroke="#16a34a" stroke-width="1.5" filter="url(#shadow)"/>
+  <text x="535" y="238" fill="#166534" font-size="12" font-weight="bold" text-anchor="middle">EC2 Instance: t3.micro</text>
+  <text x="535" y="255" fill="#4b5563" font-size="11" text-anchor="middle">Amazon Linux 2023</text>
+  <text x="535" y="272" fill="#2563eb" font-size="10" font-weight="bold" text-anchor="middle">Public IP: 3.110.30.234</text>
+
+  <rect x="445" y="285" width="180" height="35" rx="4" fill="#f1f5f9" stroke="#94a3b8"/>
+  <text x="535" y="307" fill="#1e293b" font-size="11" font-weight="bold" text-anchor="middle">Nginx (Reverse Proxy :80)</text>
+
+  <rect x="445" y="330" width="180" height="35" rx="4" fill="#f1f5f9" stroke="#94a3b8"/>
+  <text x="535" y="352" fill="#1e293b" font-size="11" font-weight="bold" text-anchor="middle">Gunicorn (3 Workers :8000)</text>
+
+  <rect x="445" y="375" width="180" height="40" rx="4" fill="#e0e7ff" stroke="#6366f1"/>
+  <text x="535" y="393" fill="#3730a3" font-size="11" font-weight="bold" text-anchor="middle">Flask App (Python 3.12)</text>
+  <text x="535" y="408" fill="#4338ca" font-size="10" text-anchor="middle">SQLAlchemy + Boto3 SDK</text>
+
+  <rect x="445" y="423" width="180" height="30" rx="4" fill="#fef2f2" stroke="#ef4444"/>
+  <text x="535" y="442" fill="#991b1b" font-size="10" font-weight="bold" text-anchor="middle">CloudWatch Agent (CWAgent)</text>
+
+  <!-- Private Database Subnets -->
+  <rect x="685" y="170" width="245" height="315" rx="8" fill="#eff6ff" stroke="#3b82f6" stroke-width="2"/>
+  <text x="807" y="195" fill="#1d4ed8" font-size="12" font-weight="bold" text-anchor="middle">Private Subnet Tier (Isolated)</text>
+  <text x="807" y="212" fill="#64748b" font-size="10" text-anchor="middle">Subnet 1: 10.0.2.0/24 (AZ 1a) | Subnet 2: 10.0.3.0/24 (AZ 1b)</text>
+
+  <!-- RDS Instance -->
+  <rect x="705" y="235" width="205" height="180" rx="8" fill="#ffffff" stroke="#2563eb" stroke-width="1.5" filter="url(#shadow)"/>
+  <text x="807" y="260" fill="#1e40af" font-size="13" font-weight="bold" text-anchor="middle">Amazon RDS MySQL 8.0</text>
+  <text x="807" y="280" fill="#475569" font-size="11" text-anchor="middle">db.t3.micro (Multi-AZ Group)</text>
+  <text x="807" y="300" fill="#059669" font-size="11" font-weight="bold" text-anchor="middle">Port 3306 (MySQL)</text>
+  
+  <rect x="720" y="315" width="175" height="85" rx="4" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="807" y="335" fill="#0f172a" font-size="10" font-weight="bold" text-anchor="middle">Database: student_academic_mgmt</text>
+  <text x="807" y="352" fill="#64748b" font-size="10" text-anchor="middle">11 Core Relational Tables</text>
+  <text x="807" y="370" fill="#64748b" font-size="10" text-anchor="middle">Application User: sam_app</text>
+  <text x="807" y="388" fill="#16a34a" font-size="9" font-weight="bold" text-anchor="middle">No Internet Egress / Fully Private</text>
+
+  <!-- Connectors -->
+  <!-- IGW to EC2 -->
+  <line x1="330" y1="180" x2="410" y2="180" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/>
+  
+  <!-- EC2 to RDS -->
+  <line x1="640" y1="320" x2="705" y2="320" stroke="#2563eb" stroke-width="2" stroke-dasharray="4,2" marker-end="url(#arrow-blue)"/>
+  <text x="672" y="312" fill="#2563eb" font-size="10" font-weight="bold" text-anchor="middle">:3306</text>
+
+  <!-- Outside VPC Services (S3, Secrets Manager, CloudWatch) -->
+  <!-- S3 Storage -->
+  <rect x="410" y="525" width="220" height="75" rx="8" fill="#fef3c7" stroke="#d97706" stroke-width="2" filter="url(#shadow)"/>
+  <text x="520" y="550" fill="#92400e" font-size="12" font-weight="bold" text-anchor="middle">Amazon S3 Storage Bucket</text>
+  <text x="520" y="568" fill="#b45309" font-size="10" text-anchor="middle">Private (Block Public Access)</text>
+  <text x="520" y="584" fill="#b45309" font-size="9" text-anchor="middle">SSE-AES256 &amp; Bucket Versioning</text>
+
+  <!-- Secrets Manager -->
+  <rect x="660" y="525" width="140" height="75" rx="8" fill="#ede9fe" stroke="#7c3aed" stroke-width="2" filter="url(#shadow)"/>
+  <text x="730" y="550" fill="#5b21b6" font-size="11" font-weight="bold" text-anchor="middle">AWS Secrets</text>
+  <text x="730" y="567" fill="#5b21b6" font-size="11" font-weight="bold" text-anchor="middle">Manager</text>
+  <text x="730" y="585" fill="#6d28d9" font-size="9" text-anchor="middle">App DB Credentials</text>
+
+  <!-- CloudWatch -->
+  <rect x="820" y="525" width="140" height="75" rx="8" fill="#fee2e2" stroke="#dc2626" stroke-width="2" filter="url(#shadow)"/>
+  <text x="890" y="550" fill="#991b1b" font-size="11" font-weight="bold" text-anchor="middle">Amazon</text>
+  <text x="890" y="567" fill="#991b1b" font-size="11" font-weight="bold" text-anchor="middle">CloudWatch</text>
+  <text x="890" y="585" fill="#b91c1c" font-size="9" text-anchor="middle">Dashboard &amp; 5 Alarms</text>
+
+  <!-- IAM Role Connector -->
+  <path d="M 500 465 L 500 520" stroke="#059669" stroke-width="2" stroke-dasharray="4,2" marker-end="url(#arrow-green)"/>
+  <path d="M 580 465 L 580 500 L 730 500 L 730 520" stroke="#7c3aed" stroke-width="2" stroke-dasharray="4,2" marker-end="url(#arrow)"/>
+  <path d="M 620 450 L 890 450 L 890 520" stroke="#dc2626" stroke-width="2" stroke-dasharray="4,2" marker-end="url(#arrow)"/>
+</svg>

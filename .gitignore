@@ -1,0 +1,78 @@
+# Environment variables & secrets
+.env
+.env.local
+
+# Python artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+.venv/
+env/
+venv/
+ENV/
+logs/
+.flask_server.pid
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# Application uploaded files
+uploads/assignments/*
+!uploads/assignments/.gitkeep
+uploads/submissions/*
+!uploads/submissions/.gitkeep
+uploads/profiles/*
+
+# Terraform local state and files
+**/.terraform/*
+*.tfstate
+*.tfstate.*
+crash.log
+terraform.tfvars
+*.tfvars
+!*.tfvars.example
+!terraform.tfvars.example
+*.tfplan
+
+# IDE & OS files
+.vscode/
+.idea/
+desktop.ini
+Thumbs.db
+.DS_Store
+
+# Private keys & certificates
+*.pem
+*.key
+id_rsa
+id_ed25519
+
+# Database dumps, local snapshots & SQLite demo files
+backups/*.sql
+backups/*.sql.sha256
+backups/*.json
+backups/*.zip
+*.db
+*.sqlite
+*.sqlite3
+instance/
+
+# Scratch files, binary Terraform plans & archives
+scratch/
+*tfplan*
+*.tar.gz
+*.zip

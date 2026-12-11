@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+
+{% block title %}Student Self-Registration | AcademicCloud{% endblock %}
+
+{% block public_content %}
+<div class="row justify-content-center">
+    <div class="col-lg-10">
+        <div class="erp-card p-4 p-lg-5 border-top border-4" style="border-top-color: #292943 !important;">
+            <div class="d-flex justify-content-between align-items-start flex-wrap gap-3 pb-3 mb-4 border-bottom">
+                <div>
+                    <span class="badge bg-primary-subtle text-primary fw-semibold mb-2">Student Onboarding</span>
+                    <h2 class="fw-bold text-dark mb-1">Student Account Registration</h2>
+                    <p class="text-muted small mb-0">
+                        Create your individual student portal account and select your courses for automatic faculty matching.
+                    </p>
+                </div>
+                <a href="/login" class="btn btn-outline-secondary btn-sm">
+                    Already registered? Sign In
+                </a>
+            </div>
+
+            <form action="/register" method="POST" id="registerForm">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+                <div class="row g-3 mb-4">
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold small text-secondary">FULL NAME <span class="text-danger">*</span></label>
+                        <input type="text" name="name" class="form-control" placeholder="e.g. Priya Sharma"
+                               value="{{ form_data.get('name', '') }}" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold small text-secondary">UNIVERSITY EMAIL <span class="text-danger">*</span></label>
+                        <input type="email" name="email" class="form-control" placeholder="e.g. priya.s@student.university.edu"
+                               value="{{ form_data.get('email', '') }}" required>
+                    </div>
+
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold small text-secondary">STUDENT ID / ROLL NUMBER <span class="text-danger">*</span></label>
+                        <input type="text" name="roll_number" class="form-control text-uppercase" placeholder="e.g. CS2026-015"
+                               value="{{ form_data.get('roll_number', '') }}" required>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold small text-secondary">DEPARTMENT <span class="text-danger">*</span></label>
+                        <select name="department" class="form-select" required>
+                            <option value="" disabled {% if not form_data.get('department') %}selected{% endif %}>-- Select Department --</option>
+                            <option value="Computer Science & Engineering" {% if form_data.get('department') == 'Computer Science & Engineering' %}selected{% endif %}>Computer Science &amp; Engineering</option>
+                            <option value="Information Technology" {% if form_data.get('department') == 'Information Technology' %}selected{% endif %}>Information Technology</option>
+                            <option value="Electronics & Communication" {% if form_data.get('department') == 'Electronics & Communication' %}selected{% endif %}>Electronics &amp; Communication</option>
+                            <option value="Data Science & AI" {% if form_data.get('department') == 'Data Science & AI' %}selected{% endif %}>Data Science &amp; AI</option>
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold small text-secondary">ACADEMIC PROGRAM <span class="text-danger">*</span></label>
+                        <select name="program" class="form-select" required>
+                            <option value="" disabled {% if not form_data.get('program') %}selected{% endif %}>-- Select Program --</option>
+                            <option value="B.Tech Computer Science" {% if form_data.get('program') == 'B.Tech Computer Science' %}selected{% endif %}>B.Tech Computer Science</option>
+                            <option value="B.Tech Information Technology" {% if form_data.get('program') == 'B.Tech Information Technology' %}selected{% endif %}>B.Tech Information Technology</option>
+                            <option value="B.Tech Artificial Intelligence" {% if form_data.get('program') == 'B.Tech Artificial Intelligence' %}selected{% endif %}>B.Tech Artificial Intelligence</option>
+                            <option value="M.Tech Cloud Engineering" {% if form_data.get('program') == 'M.Tech Cloud Engineering' %}selected{% endif %}>M.Tech Cloud Engineering</option>
+                        </select>
+                    </div>
+
+                    <div class="col-md-3">
+                        <label class="form-label fw-semibold small text-secondary">YEAR OF STUDY <span class="text-danger">*</span></label>
+                        <select name="year_of_study" class="form-select" required>
+                            {% for yr in [1, 2, 3, 4] %}
+                                <option value="{{ yr }}" {% if form_data.get('year_of_study', '3')|string == yr|string %}selected{% endif %}>Year {{ yr }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label fw-semibold small text-secondary">SECTION <span class="text-danger">*</span></label>
+                        <select name="section" class="form-select" required>
+                            {% for sec in ['A', 'B', 'C', 'D'] %}
+                                <option value="{{ sec }}" {% if form_data.get('section', 'A') == sec %}selected{% endif %}>Section {{ sec }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label fw-semibold small text-secondary">PASSWORD <span class="text-danger">*</span></label>
+                        <input type="password" name="password" class="form-control" placeholder="Min 8 chars, A-z, 0-9" required>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label fw-semibold small text-secondary">CONFIRM PASSWORD <span class="text-danger">*</span></label>
+                        <input type="password" name="confirm_password" class="form-control" placeholder="Re-enter password" required>
+                    </div>
+                </div>
+
+                <!-- Course Enrollment & Automatic Faculty Matching -->
+                <div class="mb-4">
+                    <label class="form-label fw-semibold small text-secondary mb-2">
+                        SELECT YOUR COURSES (AUTO-MATCHES ASSIGNED FACULTY)
+                    </label>
+                    <div class="row g-3">
+                        {% for c in courses %}
+                        <div class="col-md-6">
+                            <label class="erp-card p-3 d-flex align-items-start gap-3 cursor-pointer w-100" style="cursor: pointer;">
+                                <input class="form-check-input mt-1 flex-shrink-0" type="checkbox" name="course_ids" value="{{ c.course_id }}">
+                                <div>
+                                    <div class="d-flex align-items-center gap-2 mb-1">
+                                        <span class="code-pill">{{ c.course_code }}</span>
+                                        <span class="fw-semibold text-dark">{{ c.course_name }}</span>
+                                    </div>
+                                    <div class="small text-muted">
+                                        <i class="bi bi-person-badge me-1"></i>
+                                        {% if c.assigned_faculty and c.assigned_faculty.user %}
+                                            Faculty: <strong>{{ c.assigned_faculty.user.name }}</strong> ({{ c.assigned_faculty.department }})
+                                        {% else %}
+                                            <span class="text-warning">Faculty assignment pending</span>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </label>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 pt-3 border-top">
+                    <span class="small text-muted">
+                        <i class="bi bi-shield-check text-success me-1"></i>
+                        Password policy: min 8 chars, 1 uppercase, 1 lowercase, 1 number. Public signup assigns Student role automatically.
+                    </span>
+                    <button type="submit" class="btn btn-erp-navy px-4 py-2">
+                        <i class="bi bi-check2-circle me-1"></i> Complete Registration
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,333 @@
+{% extends "base.html" %}
+
+{% block title %}Student Dashboard | AcademicCloud{% endblock %}
+
+{% block content %}
+<!-- Centered Welcome Section (Reference Screenshot 1) -->
+<div class="welcome-heading-block">
+    <h2 class="welcome-heading-title" id="welcomeTitle">Welcome, {{ current_user.name }}</h2>
+    <div class="welcome-heading-sub d-flex justify-content-center align-items-center flex-wrap gap-2">
+        <span class="code-pill" id="metaRoll">{{ current_student.roll_number if current_student else '-' }}</span>
+        <span id="metaProgram">{{ current_student.course if current_student else 'Student Portal' }}</span>
+        <span>&bull;</span>
+        <span id="metaDept">{{ current_student.department if current_student else '-' }}</span>
+        <span>&bull;</span>
+        <span id="metaYearSec">{% if current_student %}Year {{ current_student.year_of_study }} &bull; Section {{ current_student.section }}{% else %}-{% endif %}</span>
+    </div>
+</div>
+
+<!-- Reference 2x2 Circular Icon Statistics Cards -->
+<div class="hero-stats-grid">
+    <div class="row g-4">
+        <div class="col-12 col-sm-6">
+            <a href="#coursesSection" class="hero-stat-card">
+                <div class="hero-stat-icon circle-blue">
+                    <i class="bi bi-journal-bookmark-fill"></i>
+                </div>
+                <div class="hero-stat-footer">
+                    <span class="hero-stat-title">Enrolled Courses</span>
+                    <span class="hero-badge-yellow" id="kpiCourses">0</span>
+                </div>
+            </a>
+        </div>
+        <div class="col-12 col-sm-6">
+            <a href="/student/attendance" class="hero-stat-card">
+                <div class="hero-stat-icon circle-cyan">
+                    <i class="bi bi-calendar2-check-fill"></i>
+                </div>
+                <div class="hero-stat-footer">
+                    <span class="hero-stat-title">Overall Attendance</span>
+                    <span class="hero-badge-yellow" id="kpiAttendance">--%</span>
+                </div>
+            </a>
+        </div>
+        <div class="col-12 col-sm-6">
+            <a href="/student/marks" class="hero-stat-card">
+                <div class="hero-stat-icon circle-green">
+                    <i class="bi bi-award-fill"></i>
+                </div>
+                <div class="hero-stat-footer">
+                    <span class="hero-stat-title">Assessments <small class="text-muted ms-1" id="kpiMarksNote"></small></span>
+                    <span class="hero-badge-yellow" id="kpiAssessments">0</span>
+                </div>
+            </a>
+        </div>
+        <div class="col-12 col-sm-6">
+            <a href="/student/assignments" class="hero-stat-card">
+                <div class="hero-stat-icon circle-blue">
+                    <i class="bi bi-cloud-arrow-up-fill"></i>
+                </div>
+                <div class="hero-stat-footer">
+                    <span class="hero-stat-title">Pending Assignments</span>
+                    <span class="hero-badge-yellow" id="kpiPending">0</span>
+                </div>
+            </a>
+        </div>
+    </div>
+</div>
+
+<!-- Quick Student Summary Strip + Enrollment Button -->
+<div class="erp-card p-3 px-4 mb-4">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+        <div class="d-flex align-items-center gap-3">
+            <div id="studentAvatarBox">
+                <span class="avatar-circle" style="width: 44px; height: 44px; font-size: 1.1rem;">{{ current_user.name[0]|upper }}</span>
+            </div>
+            <div class="small">
+                <div class="fw-bold text-dark">Academic Standing Summary</div>
+                <div class="text-muted">
+                    Attendance: <strong id="kpiAttSub">75% minimum required</strong> &bull;
+                    Average Marks: <strong id="kpiMarks">--%</strong> (<span id="kpiGradeSub">--</span>) &bull;
+                    <span id="kpiSubmittedSub">0 submitted</span>
+                </div>
+            </div>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <button class="btn btn-erp-navy btn-sm" data-bs-toggle="modal" data-bs-target="#enrollModal">
+                <i class="bi bi-plus-circle me-1"></i> Enroll in Courses
+            </button>
+            <a href="/student/profile" class="btn btn-outline-secondary btn-sm fw-semibold">
+                <i class="bi bi-person-gear me-1"></i> My Profile
+            </a>
+        </div>
+    </div>
+</div>
+
+<!-- Notifications Banner -->
+<div id="notificationsContainer" class="mb-4"></div>
+
+<!-- Enrolled Courses & Matched Faculty Table -->
+<div class="erp-card p-4 mb-4" id="coursesSection">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+        <div>
+            <h5 class="fw-bold mb-0"><i class="bi bi-people-fill text-primary me-2"></i>Enrolled Courses &amp; Assigned Faculty</h5>
+            <small class="text-muted">Automatically linked via course faculty assignments</small>
+        </div>
+        <a href="/student/attendance" class="btn btn-sm btn-outline-primary fw-semibold">Full Attendance Details</a>
+    </div>
+    <div class="table-responsive">
+        <table class="table erp-table mb-0">
+            <thead>
+                <tr>
+                    <th>Course</th>
+                    <th>Assigned Faculty</th>
+                    <th>Faculty Contact</th>
+                    <th style="width: 22%;">Attendance %</th>
+                </tr>
+            </thead>
+            <tbody id="coursesFacultyBody">
+                <tr><td colspan="4" class="text-center py-4 text-muted">Loading courses and matched faculty...</td></tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Bottom Split: Recent Marks & Upcoming Assignments -->
+<div class="row g-4">
+    <div class="col-lg-6">
+        <div class="erp-card p-4 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+                <h5 class="fw-bold mb-0"><i class="bi bi-bar-chart-line text-success me-2"></i>Recent Assessment Marks</h5>
+                <a href="/student/marks" class="btn btn-sm btn-outline-success fw-semibold">View All Marks</a>
+            </div>
+            <div id="recentMarksList" class="d-grid gap-2">
+                <div class="text-muted small py-3 text-center">Loading marks...</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="erp-card p-4 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+                <h5 class="fw-bold mb-0"><i class="bi bi-folder2-open text-primary me-2"></i>Upcoming &amp; Recent Assignments</h5>
+                <a href="/student/assignments" class="btn btn-sm btn-outline-primary fw-semibold">Go to Submissions</a>
+            </div>
+            <div id="upcomingAssignmentsList" class="d-grid gap-2">
+                <div class="text-muted small py-3 text-center">Loading assignments...</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Enroll in Additional Courses Modal -->
+<div class="modal fade" id="enrollModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold"><i class="bi bi-journal-plus text-primary me-2"></i>Enroll in University Courses</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div id="enrollCoursesContainer" class="d-grid gap-2"></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Close</button>
+                <button type="button" id="enrollSaveBtn" class="btn btn-erp-navy btn-sm px-3" onclick="submitEnrollments()">Confirm Enrollment</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    document.addEventListener('DOMContentLoaded', loadStudentDashboard);
+
+    async function loadStudentDashboard() {
+        try {
+            const res = await apiFetch('/api/student/dashboard');
+            const data = await res.json();
+            if (!res.ok || data.status !== 'success') {
+                document.getElementById('notificationsContainer').innerHTML =
+                    `<div class="alert alert-danger">${escapeHtml(data.message || 'Unable to load dashboard.')}</div>`;
+                return;
+            }
+
+            const st = data.student;
+            document.getElementById('welcomeTitle').textContent = `Welcome, ${st.name}`;
+            document.getElementById('metaRoll').textContent = st.roll_number;
+            document.getElementById('metaProgram').textContent = st.program;
+            document.getElementById('metaDept').textContent = st.department;
+            document.getElementById('metaYearSec').textContent = `Year ${st.year_of_study} • Section ${st.section}`;
+
+            const avatarBox = document.getElementById('studentAvatarBox');
+            if (st.profile_picture) {
+                avatarBox.innerHTML = `<img src="/uploads/profiles/${encodeURIComponent(st.profile_picture)}" class="avatar-circle" style="width:44px;height:44px;" alt="Avatar">`;
+            } else {
+                avatarBox.innerHTML = `<span class="avatar-circle" style="width:44px;height:44px;font-size:1.1rem;">${escapeHtml(st.name.charAt(0).toUpperCase())}</span>`;
+            }
+
+            // 2x2 Hero Stats & Summary
+            const m = data.metrics;
+            document.getElementById('kpiCourses').textContent = m.enrolled_courses;
+            document.getElementById('kpiAttendance').textContent = `${m.overall_attendance}%`;
+            document.getElementById('kpiAssessments').textContent = m.total_assessments ?? data.recent_marks.length;
+            document.getElementById('kpiPending').textContent = m.pending_assignments;
+
+            document.getElementById('kpiMarksNote').textContent = m.overall_marks > 0 ? `(${m.overall_marks}%)` : '';
+            document.getElementById('kpiAttSub').textContent = m.overall_attendance < 75 ? 'Below 75% threshold' : 'Good standing (>=75%)';
+            document.getElementById('kpiMarks').textContent = `${m.overall_marks}%`;
+            document.getElementById('kpiGradeSub').textContent = `Grade ${m.overall_grade}`;
+            document.getElementById('kpiSubmittedSub').textContent = `${m.submitted_assignments} submitted`;
+
+            // Notifications
+            const notifBox = document.getElementById('notificationsContainer');
+            notifBox.innerHTML = data.notifications.map(n => `
+                <div class="erp-card p-3 mb-2 ${n.level === 'danger' ? 'warning-banner' : (n.level === 'success' ? 'safe-banner' : 'border-start border-4 border-warning bg-warning-subtle')}">
+                    <div class="fw-bold small">${escapeHtml(n.title)}</div>
+                    <div class="small text-dark">${escapeHtml(n.message)}</div>
+                </div>
+            `).join('');
+
+            // Courses & Faculty
+            const tbody = document.getElementById('coursesFacultyBody');
+            if (data.courses_and_faculty.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="4" class="text-center py-4 text-muted">No courses enrolled yet. Click "Enroll in Courses" above to register.</td></tr>';
+            } else {
+                tbody.innerHTML = data.courses_and_faculty.map(c => {
+                    const isLow = c.attendance_percentage < 75;
+                    const facCell = c.faculty.status === 'Assigned'
+                        ? `<div class="fw-semibold text-dark">${escapeHtml(c.faculty.name)}</div><div class="small text-muted">${escapeHtml(c.faculty.department)}</div>`
+                        : `<span class="badge bg-warning-subtle text-warning">Faculty assignment pending</span>`;
+                    return `
+                        <tr>
+                            <td>
+                                <span class="code-pill">${escapeHtml(c.course_code)}</span>
+                                <div class="fw-semibold mt-1">${escapeHtml(c.course_name)}</div>
+                            </td>
+                            <td>${facCell}</td>
+                            <td class="small text-muted">${escapeHtml(c.faculty.email || '-')}</td>
+                            <td>
+                                <div class="d-flex justify-content-between small fw-semibold mb-1">
+                                    <span class="${isLow ? 'text-danger' : 'text-success'}">${c.attendance_percentage}%</span>
+                                    <span class="text-muted">${isLow ? 'Low' : 'Safe'}</span>
+                                </div>
+                                <div class="progress-erp">
+                                    <div class="progress-bar ${isLow ? 'bg-danger' : 'bg-success'}" style="width:${c.attendance_percentage}%"></div>
+                                </div>
+                            </td>
+                        </tr>
+                    `;
+                }).join('');
+            }
+
+            // Recent Marks
+            const marksBox = document.getElementById('recentMarksList');
+            if (data.recent_marks.length === 0) {
+                marksBox.innerHTML = '<div class="text-muted small py-3 text-center">No graded assessments recorded yet.</div>';
+            } else {
+                marksBox.innerHTML = data.recent_marks.map(mk => `
+                    <div class="p-3 bg-light rounded border d-flex justify-content-between align-items-center flex-wrap gap-2">
+                        <div class="min-w-0">
+                            <span class="code-pill">${escapeHtml(mk.course_code)}</span>
+                            <span class="fw-semibold ms-2">${escapeHtml(mk.assessment_name)}</span>
+                        </div>
+                        <div class="text-end">
+                            <span class="fw-bold">${mk.obtained} / ${mk.maximum}</span>
+                            <span class="badge bg-success-subtle text-success ms-2">${mk.percentage}% (${escapeHtml(mk.grade)})</span>
+                        </div>
+                    </div>
+                `).join('');
+            }
+
+            // Assignments
+            const assignBox = document.getElementById('upcomingAssignmentsList');
+            if (data.assignments.length === 0) {
+                assignBox.innerHTML = '<div class="text-muted small py-3 text-center">No assignments published for your courses yet.</div>';
+            } else {
+                assignBox.innerHTML = data.assignments.map(a => `
+                    <div class="p-3 bg-light rounded border d-flex justify-content-between align-items-start flex-wrap gap-2">
+                        <div class="min-w-0 flex-grow-1">
+                            <span class="code-pill">${escapeHtml(a.course_code)}</span>
+                            <span class="fw-semibold ms-1">${escapeHtml(a.title)}</span>
+                            <div class="small text-muted mt-1">Due: ${escapeHtml(a.deadline_formatted)}</div>
+                        </div>
+                        <span class="badge ${a.is_submitted ? 'bg-success' : (a.is_past_deadline ? 'bg-danger' : 'bg-warning text-dark')}">
+                            ${escapeHtml(a.submission_status)}
+                        </span>
+                    </div>
+                `).join('');
+            }
+
+            // Populate enroll modal
+            const enrollBox = document.getElementById('enrollCoursesContainer');
+            enrollBox.innerHTML = data.available_courses.map(ac => `
+                <label class="p-3 border rounded d-flex align-items-start gap-2 ${ac.is_enrolled ? 'bg-light opacity-75' : ''}">
+                    <input type="checkbox" class="form-check-input mt-1 enroll-cb" value="${ac.course_id}" ${ac.is_enrolled ? 'checked disabled' : ''}>
+                    <div>
+                        <div><span class="code-pill">${escapeHtml(ac.course_code)}</span> <strong class="ms-1">${escapeHtml(ac.course_name)}</strong></div>
+                        <div class="small text-muted">Faculty: ${escapeHtml(ac.faculty_name)} ${ac.is_enrolled ? '&bull; <span class="text-success fw-semibold">Already Enrolled</span>' : ''}</div>
+                    </div>
+                </label>
+            `).join('');
+        } catch (err) {
+            console.error(err);
+        }
+    }
+
+    async function submitEnrollments() {
+        const checked = Array.from(document.querySelectorAll('.enroll-cb:not(:disabled):checked')).map(cb => parseInt(cb.value));
+        if (checked.length === 0) {
+            bootstrap.Modal.getInstance(document.getElementById('enrollModal')).hide();
+            return;
+        }
+        const btn = document.getElementById('enrollSaveBtn');
+        btn.disabled = true;
+        try {
+            const res = await apiFetch('/api/student/enrollments', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ course_ids: checked })
+            });
+            const data = await res.json();
+            if (res.ok) {
+                bootstrap.Modal.getInstance(document.getElementById('enrollModal')).hide();
+                loadStudentDashboard();
+            } else {
+                alert(data.message || 'Enrollment failed.');
+            }
+        } finally {
+            btn.disabled = false;
+        }
+    }
+</script>
+{% endblock %}
