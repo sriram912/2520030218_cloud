@@ -897,3 +897,285 @@ textarea:focus-visible,
         min-height: 44px;
     }
 }
+
+/* ==========================================================================
+   V2 Fresh UI Theme (Inspired by Uploaded References)
+   - Auth (Login / Register): Sage-Mint Header + Overlapping Curved Sheet
+     + Deep Forest-Teal Actions (#8FBDB2, #F1F7F5, #0E4D4D)
+   - Landing & Dashboards: Curved Indigo-Violet Gradient Hero + Pastel
+     Quick-Access Tiles (#4F46E5 -> #7C3AED, soft pastel icon cards)
+   ========================================================================== */
+
+:root {
+    --ac-sage-outer: #2B7A63;
+    --ac-sage-top: #93C0B4;
+    --ac-sage-sheet: #F1F7F5;
+    --ac-teal-deep: #0F4C4C;
+    --ac-teal-hover: #0A3838;
+    --ac-indigo-start: #4F46E5;
+    --ac-indigo-mid: #6366F1;
+    --ac-indigo-end: #7C3AED;
+    --ac-canvas: #F5F6FB;
+}
+
+body {
+    background-color: var(--ac-canvas);
+}
+
+/* --- Image 1 Inspired: Sage-Teal Curved Sheet Auth Shell --- */
+.auth-sage-shell {
+    min-height: 100vh;
+    background: radial-gradient(circle at top left, #348C72 0%, #2B7A63 45%, #1E5A49 100%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 1.5rem 1rem 2rem;
+}
+
+.auth-sage-frame {
+    width: 100%;
+    max-width: 440px;
+    background-color: var(--ac-sage-top);
+    border-radius: 30px;
+    overflow: hidden;
+    box-shadow: 0 24px 60px rgba(10, 45, 36, 0.35);
+    border: 1px solid rgba(255, 255, 255, 0.25);
+}
+
+.auth-sage-frame.wide {
+    max-width: 780px;
+}
+
+.auth-sage-top {
+    padding: 1.75rem 1.75rem 2.75rem;
+    color: #ffffff;
+    position: relative;
+}
+
+.auth-sage-cap {
+    width: 58px;
+    height: 58px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(15, 76, 76, 0.12);
+    border-radius: 16px;
+    margin-bottom: 0.9rem;
+}
+
+.auth-sage-sheet {
+    background-color: var(--ac-sage-sheet);
+    border-radius: 30px 30px 0 0;
+    margin-top: -1.6rem;
+    padding: 1.75rem 1.75rem 2rem;
+    position: relative;
+    z-index: 2;
+}
+
+.auth-sage-input-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+    background: #FFFFFF;
+    border-radius: 14px;
+    border: 1.5px solid #DCE8E4;
+    box-shadow: 0 4px 12px rgba(15, 76, 76, 0.05);
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    overflow: hidden;
+}
+
+.auth-sage-input-wrap:focus-within {
+    border-color: var(--ac-teal-deep);
+    box-shadow: 0 0 0 3px rgba(15, 76, 76, 0.14);
+}
+
+.auth-sage-input-icon {
+    padding-left: 0.95rem;
+    color: #5E837B;
+    display: flex;
+    align-items: center;
+    flex-shrink: 0;
+}
+
+.auth-sage-input-wrap .form-control,
+.auth-sage-input-wrap .form-select {
+    border: 0 !important;
+    box-shadow: none !important;
+    background: transparent;
+    padding: 0.78rem 0.85rem;
+    font-size: 0.9rem;
+    color: #163A3A;
+}
+
+.btn-sage-teal {
+    background-color: var(--ac-teal-deep);
+    border: 1px solid var(--ac-teal-deep);
+    color: #FFFFFF;
+    border-radius: 14px;
+    font-weight: 600;
+    min-height: 46px;
+    transition: transform 0.12s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.btn-sage-teal:hover,
+.btn-sage-teal:focus {
+    background-color: var(--ac-teal-hover);
+    border-color: var(--ac-teal-hover);
+    color: #FFFFFF;
+    transform: translateY(-1px);
+    box-shadow: 0 8px 18px rgba(15, 76, 76, 0.25);
+}
+
+.auth-sage-link {
+    color: var(--ac-teal-deep);
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.auth-sage-link:hover {
+    text-decoration: underline;
+    color: var(--ac-teal-hover);
+}
+
+/* --- Image 2 Inspired: Curved Indigo-Violet Hero Banner --- */
+.indigo-hero {
+    background: linear-gradient(135deg, #4F46E5 0%, #6366F1 55%, #7C3AED 100%);
+    border-radius: 26px;
+    color: #FFFFFF;
+    padding: 1.75rem 1.85rem;
+    box-shadow: 0 18px 38px rgba(79, 70, 229, 0.22);
+    position: relative;
+    overflow: hidden;
+}
+
+.indigo-hero::before {
+    content: "";
+    position: absolute;
+    width: 240px;
+    height: 240px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0) 72%);
+    top: -90px;
+    right: -60px;
+    pointer-events: none;
+}
+
+.indigo-hero-pill-search {
+    background: #FFFFFF;
+    border-radius: 999px;
+    padding: 0.35rem 0.5rem 0.35rem 1.1rem;
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    box-shadow: 0 10px 24px rgba(30, 27, 75, 0.16);
+    max-width: 520px;
+}
+
+.indigo-hero-pill-search input {
+    border: 0;
+    outline: none;
+    background: transparent;
+    width: 100%;
+    font-size: 0.9rem;
+    color: #1E1B4B;
+    padding: 0.35rem 0;
+}
+
+.indigo-hero-stat {
+    background: rgba(255, 255, 255, 0.14);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    backdrop-filter: blur(8px);
+    border-radius: 18px;
+    padding: 0.9rem 1rem;
+    color: #FFFFFF;
+}
+
+/* --- Image 2 Inspired: Pastel Quick-Access Tiles --- */
+.pastel-tile {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    border-radius: 20px;
+    padding: 1.15rem 1.2rem;
+    text-decoration: none;
+    color: #1E293B;
+    border: 1px solid rgba(15, 23, 42, 0.05);
+    transition: transform 0.16s ease, box-shadow 0.16s ease;
+    height: 100%;
+    min-height: 128px;
+    position: relative;
+}
+
+.pastel-tile:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 12px 24px rgba(15, 23, 42, 0.08);
+    color: #0F172A;
+}
+
+.pastel-tile-lavender { background-color: #F3F0FF; }
+.pastel-tile-peach    { background-color: #FFF4ED; }
+.pastel-tile-sky      { background-color: #EFF6FF; }
+.pastel-tile-mint     { background-color: #ECFDF5; }
+.pastel-tile-amber    { background-color: #FFFBEB; }
+.pastel-tile-teal     { background-color: #F0FDFA; }
+
+.pastel-icon-circle {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: #FFFFFF;
+    flex-shrink: 0;
+    box-shadow: 0 6px 14px rgba(15, 23, 42, 0.14);
+}
+
+.pic-lavender { background: linear-gradient(135deg, #6D28D9, #8B5CF6); }
+.pic-peach    { background: linear-gradient(135deg, #EA580C, #FB923C); }
+.pic-sky      { background: linear-gradient(135deg, #2563EB, #60A5FA); }
+.pic-mint     { background: linear-gradient(135deg, #059669, #34D399); }
+.pic-amber    { background: linear-gradient(135deg, #D97706, #FBBF24); }
+.pic-teal     { background: linear-gradient(135deg, #0D9488, #2DD4BF); }
+
+.pastel-tile-value {
+    font-variant-numeric: tabular-nums;
+    font-weight: 800;
+    font-size: 1.35rem;
+    line-height: 1;
+    color: #1E1B4B;
+}
+
+.pastel-tile-chevron {
+    color: #64748B;
+    font-size: 1rem;
+    transition: transform 0.15s ease;
+}
+
+.pastel-tile:hover .pastel-tile-chevron {
+    transform: translateX(3px);
+    color: #4F46E5;
+}
+
+/* --- Image 2 Inspired: Rounded Course / Event Row Cards --- */
+.date-chip-box {
+    min-width: 56px;
+    border-radius: 14px;
+    padding: 0.45rem 0.4rem;
+    text-align: center;
+    background: #EEF2FF;
+    color: #4F46E5;
+    font-weight: 700;
+    line-height: 1.1;
+}
+
+.date-chip-box.peach {
+    background: #FFF4ED;
+    color: #EA580C;
+}
+
+.date-chip-box.mint {
+    background: #ECFDF5;
+    color: #059669;
+}

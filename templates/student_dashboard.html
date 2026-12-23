@@ -3,91 +3,105 @@
 {% block title %}Student Dashboard | AcademicCloud{% endblock %}
 
 {% block content %}
-<!-- Centered Welcome Section (Reference Screenshot 1) -->
-<div class="welcome-heading-block">
-    <h2 class="welcome-heading-title" id="welcomeTitle">Welcome, {{ current_user.name }}</h2>
-    <div class="welcome-heading-sub d-flex justify-content-center align-items-center flex-wrap gap-2">
-        <span class="code-pill" id="metaRoll">{{ current_student.roll_number if current_student else '-' }}</span>
-        <span id="metaProgram">{{ current_student.course if current_student else 'Student Portal' }}</span>
-        <span>&bull;</span>
-        <span id="metaDept">{{ current_student.department if current_student else '-' }}</span>
-        <span>&bull;</span>
-        <span id="metaYearSec">{% if current_student %}Year {{ current_student.year_of_study }} &bull; Section {{ current_student.section }}{% else %}-{% endif %}</span>
-    </div>
-</div>
-
-<!-- Reference 2x2 Circular Icon Statistics Cards -->
-<div class="hero-stats-grid">
-    <div class="row g-4">
-        <div class="col-12 col-sm-6">
-            <a href="#coursesSection" class="hero-stat-card">
-                <div class="hero-stat-icon circle-blue">
-                    <i class="bi bi-journal-bookmark-fill"></i>
-                </div>
-                <div class="hero-stat-footer">
-                    <span class="hero-stat-title">Enrolled Courses</span>
-                    <span class="hero-badge-yellow" id="kpiCourses">0</span>
-                </div>
-            </a>
-        </div>
-        <div class="col-12 col-sm-6">
-            <a href="/student/attendance" class="hero-stat-card">
-                <div class="hero-stat-icon circle-cyan">
-                    <i class="bi bi-calendar2-check-fill"></i>
-                </div>
-                <div class="hero-stat-footer">
-                    <span class="hero-stat-title">Overall Attendance</span>
-                    <span class="hero-badge-yellow" id="kpiAttendance">--%</span>
-                </div>
-            </a>
-        </div>
-        <div class="col-12 col-sm-6">
-            <a href="/student/marks" class="hero-stat-card">
-                <div class="hero-stat-icon circle-green">
-                    <i class="bi bi-award-fill"></i>
-                </div>
-                <div class="hero-stat-footer">
-                    <span class="hero-stat-title">Assessments <small class="text-muted ms-1" id="kpiMarksNote"></small></span>
-                    <span class="hero-badge-yellow" id="kpiAssessments">0</span>
-                </div>
-            </a>
-        </div>
-        <div class="col-12 col-sm-6">
-            <a href="/student/assignments" class="hero-stat-card">
-                <div class="hero-stat-icon circle-blue">
-                    <i class="bi bi-cloud-arrow-up-fill"></i>
-                </div>
-                <div class="hero-stat-footer">
-                    <span class="hero-stat-title">Pending Assignments</span>
-                    <span class="hero-badge-yellow" id="kpiPending">0</span>
-                </div>
-            </a>
-        </div>
-    </div>
-</div>
-
-<!-- Quick Student Summary Strip + Enrollment Button -->
-<div class="erp-card p-3 px-4 mb-4">
-    <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+<!-- Curved Indigo-Violet Welcome Banner (Reference Image 2) -->
+<div class="indigo-hero mb-4">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 position-relative" style="z-index: 1;">
         <div class="d-flex align-items-center gap-3">
             <div id="studentAvatarBox">
-                <span class="avatar-circle" style="width: 44px; height: 44px; font-size: 1.1rem;">{{ current_user.name[0]|upper }}</span>
+                <span class="avatar-circle" style="width: 52px; height: 52px; font-size: 1.25rem; background: rgba(255,255,255,0.22); border: 2px solid rgba(255,255,255,0.5);">{{ current_user.name[0]|upper }}</span>
             </div>
-            <div class="small">
-                <div class="fw-bold text-dark">Academic Standing Summary</div>
-                <div class="text-muted">
-                    Attendance: <strong id="kpiAttSub">75% minimum required</strong> &bull;
-                    Average Marks: <strong id="kpiMarks">--%</strong> (<span id="kpiGradeSub">--</span>) &bull;
-                    <span id="kpiSubmittedSub">0 submitted</span>
+            <div>
+                <h2 class="h3 fw-bold text-white mb-1" id="welcomeTitle">Hello, {{ current_user.name }}</h2>
+                <div class="small text-white opacity-90 d-flex align-items-center flex-wrap gap-2">
+                    <span class="badge rounded-pill" style="background: rgba(255,255,255,0.2); color: #fff;" id="metaRoll">{{ current_student.roll_number if current_student else '-' }}</span>
+                    <span id="metaProgram">{{ current_student.course if current_student else 'Student Portal' }}</span>
+                    <span>&bull;</span>
+                    <span id="metaDept">{{ current_student.department if current_student else '-' }}</span>
+                    <span>&bull;</span>
+                    <span id="metaYearSec">{% if current_student %}Year {{ current_student.year_of_study }} &bull; Sec {{ current_student.section }}{% else %}-{% endif %}</span>
                 </div>
             </div>
         </div>
         <div class="d-flex flex-wrap gap-2">
-            <button class="btn btn-erp-navy btn-sm" data-bs-toggle="modal" data-bs-target="#enrollModal">
+            <button class="btn btn-light btn-sm rounded-pill px-3 fw-bold" style="color: #4F46E5;" data-bs-toggle="modal" data-bs-target="#enrollModal">
                 <i class="bi bi-plus-circle me-1"></i> Enroll in Courses
             </button>
-            <a href="/student/profile" class="btn btn-outline-secondary btn-sm fw-semibold">
-                <i class="bi bi-person-gear me-1"></i> My Profile
+            <a href="/student/profile" class="btn btn-sm rounded-pill px-3 fw-semibold" style="background: rgba(255,255,255,0.18); color: #fff; border: 1px solid rgba(255,255,255,0.35);">
+                <i class="bi bi-person-gear me-1"></i> Profile
+            </a>
+        </div>
+    </div>
+</div>
+
+<!-- Pastel Quick-Access Statistics Tiles (Reference Image 2) -->
+<div class="mb-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h3 class="h6 fw-bold mb-0" style="color: #1E1B4B;">Quick Access</h3>
+        <span class="small text-muted">
+            Attendance: <strong id="kpiAttSub">75% min</strong> &bull;
+            Avg Marks: <strong id="kpiMarks">--%</strong> (<span id="kpiGradeSub">--</span>) &bull;
+            <span id="kpiSubmittedSub">0 submitted</span>
+        </span>
+    </div>
+    <div class="row g-3">
+        <div class="col-6 col-lg-3">
+            <a href="#coursesSection" class="pastel-tile pastel-tile-lavender">
+                <div class="d-flex justify-content-between align-items-start mb-2">
+                    <div class="pastel-icon-circle pic-lavender"><i class="bi bi-journal-bookmark-fill fs-5"></i></div>
+                    <span class="pastel-tile-value" id="kpiCourses">0</span>
+                </div>
+                <div class="d-flex justify-content-between align-items-end">
+                    <div>
+                        <div class="fw-bold small">Enrolled Courses</div>
+                        <div class="text-muted" style="font-size: 0.72rem;">View matched faculty</div>
+                    </div>
+                    <i class="bi bi-chevron-right pastel-tile-chevron"></i>
+                </div>
+            </a>
+        </div>
+        <div class="col-6 col-lg-3">
+            <a href="/student/attendance" class="pastel-tile pastel-tile-mint">
+                <div class="d-flex justify-content-between align-items-start mb-2">
+                    <div class="pastel-icon-circle pic-mint"><i class="bi bi-calendar2-check-fill fs-5"></i></div>
+                    <span class="pastel-tile-value" id="kpiAttendance">--%</span>
+                </div>
+                <div class="d-flex justify-content-between align-items-end">
+                    <div>
+                        <div class="fw-bold small">Attendance</div>
+                        <div class="text-muted" style="font-size: 0.72rem;">Check attendance</div>
+                    </div>
+                    <i class="bi bi-chevron-right pastel-tile-chevron"></i>
+                </div>
+            </a>
+        </div>
+        <div class="col-6 col-lg-3">
+            <a href="/student/marks" class="pastel-tile pastel-tile-amber">
+                <div class="d-flex justify-content-between align-items-start mb-2">
+                    <div class="pastel-icon-circle pic-amber"><i class="bi bi-bar-chart-fill fs-5"></i></div>
+                    <span class="pastel-tile-value" id="kpiAssessments">0</span>
+                </div>
+                <div class="d-flex justify-content-between align-items-end">
+                    <div>
+                        <div class="fw-bold small">GradeSheet</div>
+                        <div class="text-muted" style="font-size: 0.72rem;" id="kpiMarksNote">View your grades</div>
+                    </div>
+                    <i class="bi bi-chevron-right pastel-tile-chevron"></i>
+                </div>
+            </a>
+        </div>
+        <div class="col-6 col-lg-3">
+            <a href="/student/assignments" class="pastel-tile pastel-tile-peach">
+                <div class="d-flex justify-content-between align-items-start mb-2">
+                    <div class="pastel-icon-circle pic-peach"><i class="bi bi-cloud-arrow-up-fill fs-5"></i></div>
+                    <span class="pastel-tile-value" id="kpiPending">0</span>
+                </div>
+                <div class="d-flex justify-content-between align-items-end">
+                    <div>
+                        <div class="fw-bold small">Assignments</div>
+                        <div class="text-muted" style="font-size: 0.72rem;">Tasks &amp; submissions</div>
+                    </div>
+                    <i class="bi bi-chevron-right pastel-tile-chevron"></i>
+                </div>
             </a>
         </div>
     </div>

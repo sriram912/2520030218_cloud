@@ -5,80 +5,97 @@
 {% block content %}
 <div id="adminAlert" class="alert d-none shadow-sm mb-3"></div>
 
-<!-- Centered Welcome Section (Reference Screenshot 1) -->
-<div class="welcome-heading-block">
-    <h2 class="welcome-heading-title">Welcome, {{ current_user.name }}</h2>
-    <div class="welcome-heading-sub">AcademicCloud Administration &amp; Institutional Governance Console</div>
-</div>
-
-<!-- Reference 2x2 Circular Icon Statistics Cards -->
-<div class="hero-stats-grid">
-    <div class="row g-4">
-        <div class="col-12 col-sm-6">
-            <a href="#directorySection" class="hero-stat-card" onclick="activateAdminTab('tabStudentsBtn')">
-                <div class="hero-stat-icon circle-blue">
-                    <i class="bi bi-mortarboard-fill"></i>
-                </div>
-                <div class="hero-stat-footer">
-                    <span class="hero-stat-title">Total Students</span>
-                    <span class="hero-badge-yellow" id="admStudents">0</span>
-                </div>
-            </a>
+<!-- Curved Indigo-Violet Welcome Banner (Reference Image 2) -->
+<div class="indigo-hero mb-4">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 position-relative" style="z-index: 1;">
+        <div>
+            <h2 class="h3 fw-bold text-white mb-1">Hello, {{ current_user.name }}</h2>
+            <div class="small text-white opacity-90">AcademicCloud Administration &amp; Institutional Governance Console</div>
         </div>
-        <div class="col-12 col-sm-6">
-            <a href="#directorySection" class="hero-stat-card" onclick="activateAdminTab('facultyTabBtn')">
-                <div class="hero-stat-icon circle-cyan">
-                    <i class="bi bi-person-badge-fill"></i>
-                </div>
-                <div class="hero-stat-footer">
-                    <span class="hero-stat-title">Total Faculty</span>
-                    <span class="hero-badge-yellow" id="admFaculty">0</span>
-                </div>
-            </a>
-        </div>
-        <div class="col-12 col-sm-6">
-            <a href="#allocationsSection" class="hero-stat-card">
-                <div class="hero-stat-icon circle-green">
-                    <i class="bi bi-book-fill"></i>
-                </div>
-                <div class="hero-stat-footer">
-                    <span class="hero-stat-title">Total Courses</span>
-                    <span class="hero-badge-yellow" id="admCourses">0</span>
-                </div>
-            </a>
-        </div>
-        <div class="col-12 col-sm-6">
-            <a href="#allocationsSection" class="hero-stat-card" data-bs-toggle="modal" data-bs-target="#manageEnrollmentModal">
-                <div class="hero-stat-icon circle-blue">
-                    <i class="bi bi-journal-check"></i>
-                </div>
-                <div class="hero-stat-footer">
-                    <span class="hero-stat-title">Total Enrollments</span>
-                    <span class="hero-badge-yellow" id="admEnrollments">0</span>
-                </div>
-            </a>
+        <div class="d-flex flex-wrap gap-2">
+            <button class="btn btn-light btn-sm rounded-pill px-3 fw-bold" style="color: #4F46E5;" data-bs-toggle="modal" data-bs-target="#addCourseModal">
+                <i class="bi bi-plus-circle me-1"></i> Add Course
+            </button>
+            <button class="btn btn-sm rounded-pill px-3 fw-semibold" style="background: rgba(255,255,255,0.18); color: #fff; border: 1px solid rgba(255,255,255,0.35);" data-bs-toggle="modal" data-bs-target="#addFacultyModal">
+                <i class="bi bi-person-plus me-1"></i> Add Faculty
+            </button>
+            <button class="btn btn-sm rounded-pill px-3 fw-semibold" style="background: rgba(255,255,255,0.18); color: #fff; border: 1px solid rgba(255,255,255,0.35);" data-bs-toggle="modal" data-bs-target="#manageEnrollmentModal">
+                <i class="bi bi-journal-check me-1"></i> Enrollments
+            </button>
         </div>
     </div>
 </div>
 
-<!-- Secondary Academic Overview Analytics Strip -->
-<div class="erp-card p-3 px-4 mb-4" id="analyticsSection">
-    <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
-        <div class="d-flex flex-wrap gap-4 small">
-            <span>Assignments Published: <strong id="admAssignments">0</strong></span>
-            <span>Institution Avg Attendance: <strong class="text-success" id="admAttAvg">--%</strong></span>
-            <span>Institution Avg Score: <strong class="text-primary" id="admMarksAvg">--%</strong></span>
+<!-- Pastel Quick-Access Statistics Tiles (Reference Image 2) -->
+<div class="mb-4" id="analyticsSection">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+        <h3 class="h6 fw-bold mb-0" style="color: #1E1B4B;">Institutional Overview</h3>
+        <div class="d-flex flex-wrap gap-3 small text-muted">
+            <span>Assignments: <strong id="admAssignments">0</strong></span>
+            <span>Avg Attendance: <strong class="text-success" id="admAttAvg">--%</strong></span>
+            <span>Avg Score: <strong class="text-primary" id="admMarksAvg">--%</strong></span>
         </div>
-        <div class="d-flex flex-wrap gap-2">
-            <button class="btn btn-outline-dark btn-sm fw-semibold" data-bs-toggle="modal" data-bs-target="#manageEnrollmentModal">
-                <i class="bi bi-journal-check me-1"></i> Manage Enrollments
-            </button>
-            <button class="btn btn-outline-primary btn-sm fw-semibold" data-bs-toggle="modal" data-bs-target="#addFacultyModal">
-                <i class="bi bi-person-plus me-1"></i> Add Faculty
-            </button>
-            <button class="btn btn-erp-navy btn-sm" data-bs-toggle="modal" data-bs-target="#addCourseModal">
-                <i class="bi bi-plus-circle me-1"></i> Add Course
-            </button>
+    </div>
+    <div class="row g-3">
+        <div class="col-6 col-lg-3">
+            <a href="#directorySection" class="pastel-tile pastel-tile-lavender" onclick="activateAdminTab('tabStudentsBtn')">
+                <div class="d-flex justify-content-between align-items-start mb-2">
+                    <div class="pastel-icon-circle pic-lavender"><i class="bi bi-mortarboard-fill fs-5"></i></div>
+                    <span class="pastel-tile-value" id="admStudents">0</span>
+                </div>
+                <div class="d-flex justify-content-between align-items-end">
+                    <div>
+                        <div class="fw-bold small">Total Students</div>
+                        <div class="text-muted" style="font-size: 0.72rem;">Student directory</div>
+                    </div>
+                    <i class="bi bi-chevron-right pastel-tile-chevron"></i>
+                </div>
+            </a>
+        </div>
+        <div class="col-6 col-lg-3">
+            <a href="#directorySection" class="pastel-tile pastel-tile-teal" onclick="activateAdminTab('facultyTabBtn')">
+                <div class="d-flex justify-content-between align-items-start mb-2">
+                    <div class="pastel-icon-circle pic-teal"><i class="bi bi-person-badge-fill fs-5"></i></div>
+                    <span class="pastel-tile-value" id="admFaculty">0</span>
+                </div>
+                <div class="d-flex justify-content-between align-items-end">
+                    <div>
+                        <div class="fw-bold small">Total Faculty</div>
+                        <div class="text-muted" style="font-size: 0.72rem;">Faculty directory</div>
+                    </div>
+                    <i class="bi bi-chevron-right pastel-tile-chevron"></i>
+                </div>
+            </a>
+        </div>
+        <div class="col-6 col-lg-3">
+            <a href="#allocationsSection" class="pastel-tile pastel-tile-mint">
+                <div class="d-flex justify-content-between align-items-start mb-2">
+                    <div class="pastel-icon-circle pic-mint"><i class="bi bi-book-fill fs-5"></i></div>
+                    <span class="pastel-tile-value" id="admCourses">0</span>
+                </div>
+                <div class="d-flex justify-content-between align-items-end">
+                    <div>
+                        <div class="fw-bold small">Total Courses</div>
+                        <div class="text-muted" style="font-size: 0.72rem;">Course allocations</div>
+                    </div>
+                    <i class="bi bi-chevron-right pastel-tile-chevron"></i>
+                </div>
+            </a>
+        </div>
+        <div class="col-6 col-lg-3">
+            <a href="#allocationsSection" class="pastel-tile pastel-tile-amber" data-bs-toggle="modal" data-bs-target="#manageEnrollmentModal">
+                <div class="d-flex justify-content-between align-items-start mb-2">
+                    <div class="pastel-icon-circle pic-amber"><i class="bi bi-journal-check fs-5"></i></div>
+                    <span class="pastel-tile-value" id="admEnrollments">0</span>
+                </div>
+                <div class="d-flex justify-content-between align-items-end">
+                    <div>
+                        <div class="fw-bold small">Enrollments</div>
+                        <div class="text-muted" style="font-size: 0.72rem;">Manage rosters</div>
+                    </div>
+                    <i class="bi bi-chevron-right pastel-tile-chevron"></i>
+                </div>
+            </a>
         </div>
     </div>
 </div>

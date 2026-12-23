@@ -3,81 +3,97 @@
 {% block title %}Faculty Dashboard | AcademicCloud{% endblock %}
 
 {% block content %}
-<!-- Centered Welcome Section (Reference Screenshot 1) -->
-<div class="welcome-heading-block">
-    <h2 class="welcome-heading-title" id="facultyWelcome">Welcome, {{ current_user.name }}</h2>
-    <div class="welcome-heading-sub" id="facultyDeptEmail">
-        {% if current_faculty %}{{ current_faculty.department }} &bull; {{ current_user.email }}{% else %}Faculty Academic Portal{% endif %}
-    </div>
-</div>
-
-<!-- Reference 2x2 Circular Icon Statistics Cards -->
-<div class="hero-stats-grid">
-    <div class="row g-4">
-        <div class="col-12 col-sm-6">
-            <a href="#coursesSection" class="hero-stat-card">
-                <div class="hero-stat-icon circle-blue">
-                    <i class="bi bi-book-fill"></i>
-                </div>
-                <div class="hero-stat-footer">
-                    <span class="hero-stat-title">Assigned Courses</span>
-                    <span class="hero-badge-yellow" id="kpiAssignedCourses">0</span>
-                </div>
-            </a>
-        </div>
-        <div class="col-12 col-sm-6">
-            <a href="#rosterSection" class="hero-stat-card">
-                <div class="hero-stat-icon circle-cyan">
-                    <i class="bi bi-people-fill"></i>
-                </div>
-                <div class="hero-stat-footer">
-                    <span class="hero-stat-title">Total Students</span>
-                    <span class="hero-badge-yellow" id="kpiStudents">0</span>
-                </div>
-            </a>
-        </div>
-        <div class="col-12 col-sm-6">
-            <a href="/faculty/attendance" class="hero-stat-card">
-                <div class="hero-stat-icon circle-green">
-                    <i class="bi bi-calendar2-check-fill"></i>
-                </div>
-                <div class="hero-stat-footer">
-                    <span class="hero-stat-title">Attendance Sessions</span>
-                    <span class="hero-badge-yellow" id="kpiSessions">0</span>
-                </div>
-            </a>
-        </div>
-        <div class="col-12 col-sm-6">
-            <a href="/faculty/assignments" class="hero-stat-card">
-                <div class="hero-stat-icon circle-blue">
-                    <i class="bi bi-file-earmark-text-fill"></i>
-                </div>
-                <div class="hero-stat-footer">
-                    <span class="hero-stat-title">Assignments Created</span>
-                    <span class="hero-badge-yellow" id="kpiAssignments">0</span>
-                </div>
-            </a>
-        </div>
-    </div>
-</div>
-
-<!-- Quick Academic Controls Strip -->
-<div class="erp-card p-3 px-4 mb-4">
-    <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
-        <div class="small text-muted">
-            <strong class="text-dark">Faculty Summary:</strong>
-            <span id="kpiAssessments">0</span> assessments created &bull;
-            <span id="kpiPendingSubsSub">0 pending submissions</span>
+<!-- Curved Indigo-Violet Welcome Banner (Reference Image 2) -->
+<div class="indigo-hero mb-4">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 position-relative" style="z-index: 1;">
+        <div>
+            <h2 class="h3 fw-bold text-white mb-1" id="facultyWelcome">Hello, {{ current_user.name }}</h2>
+            <div class="small text-white opacity-90" id="facultyDeptEmail">
+                {% if current_faculty %}{{ current_faculty.department }} &bull; {{ current_user.email }}{% else %}Faculty Academic Portal{% endif %}
+            </div>
         </div>
         <div class="d-flex flex-wrap gap-2">
-            <a href="/faculty/attendance" class="btn btn-erp-navy btn-sm">
+            <a href="/faculty/attendance" class="btn btn-light btn-sm rounded-pill px-3 fw-bold" style="color: #4F46E5;">
                 <i class="bi bi-calendar2-check me-1"></i> Mark Attendance
             </a>
-            <a href="/faculty/marks" class="btn btn-outline-success btn-sm fw-semibold">
+            <a href="/faculty/marks" class="btn btn-sm rounded-pill px-3 fw-semibold" style="background: rgba(255,255,255,0.18); color: #fff; border: 1px solid rgba(255,255,255,0.35);">
                 <i class="bi bi-pencil-square me-1"></i> Enter Marks
             </a>
-            <a href="/faculty/assignments" class="btn btn-outline-primary btn-sm fw-semibold">
+            <a href="/faculty/assignments" class="btn btn-sm rounded-pill px-3 fw-semibold" style="background: rgba(255,255,255,0.18); color: #fff; border: 1px solid rgba(255,255,255,0.35);">
                 <i class="bi bi-folder-check me-1"></i> Assignments
+            </a>
+        </div>
+    </div>
+</div>
+
+<!-- Pastel Quick-Access Statistics Tiles (Reference Image 2) -->
+<div class="mb-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h3 class="h6 fw-bold mb-0" style="color: #1E1B4B;">Quick Access</h3>
+        <span class="small text-muted">
+            <span id="kpiAssessments">0</span> assessments created &bull;
+            <span id="kpiPendingSubsSub">0 pending submissions</span>
+        </span>
+    </div>
+    <div class="row g-3">
+        <div class="col-6 col-lg-3">
+            <a href="#coursesSection" class="pastel-tile pastel-tile-sky">
+                <div class="d-flex justify-content-between align-items-start mb-2">
+                    <div class="pastel-icon-circle pic-sky"><i class="bi bi-book-fill fs-5"></i></div>
+                    <span class="pastel-tile-value" id="kpiAssignedCourses">0</span>
+                </div>
+                <div class="d-flex justify-content-between align-items-end">
+                    <div>
+                        <div class="fw-bold small">Assigned Courses</div>
+                        <div class="text-muted" style="font-size: 0.72rem;">View subjects</div>
+                    </div>
+                    <i class="bi bi-chevron-right pastel-tile-chevron"></i>
+                </div>
+            </a>
+        </div>
+        <div class="col-6 col-lg-3">
+            <a href="#rosterSection" class="pastel-tile pastel-tile-lavender">
+                <div class="d-flex justify-content-between align-items-start mb-2">
+                    <div class="pastel-icon-circle pic-lavender"><i class="bi bi-people-fill fs-5"></i></div>
+                    <span class="pastel-tile-value" id="kpiStudents">0</span>
+                </div>
+                <div class="d-flex justify-content-between align-items-end">
+                    <div>
+                        <div class="fw-bold small">Total Students</div>
+                        <div class="text-muted" style="font-size: 0.72rem;">Enrolled roster</div>
+                    </div>
+                    <i class="bi bi-chevron-right pastel-tile-chevron"></i>
+                </div>
+            </a>
+        </div>
+        <div class="col-6 col-lg-3">
+            <a href="/faculty/attendance" class="pastel-tile pastel-tile-mint">
+                <div class="d-flex justify-content-between align-items-start mb-2">
+                    <div class="pastel-icon-circle pic-mint"><i class="bi bi-calendar2-check-fill fs-5"></i></div>
+                    <span class="pastel-tile-value" id="kpiSessions">0</span>
+                </div>
+                <div class="d-flex justify-content-between align-items-end">
+                    <div>
+                        <div class="fw-bold small">Attendance</div>
+                        <div class="text-muted" style="font-size: 0.72rem;">Sessions recorded</div>
+                    </div>
+                    <i class="bi bi-chevron-right pastel-tile-chevron"></i>
+                </div>
+            </a>
+        </div>
+        <div class="col-6 col-lg-3">
+            <a href="/faculty/assignments" class="pastel-tile pastel-tile-peach">
+                <div class="d-flex justify-content-between align-items-start mb-2">
+                    <div class="pastel-icon-circle pic-peach"><i class="bi bi-file-earmark-text-fill fs-5"></i></div>
+                    <span class="pastel-tile-value" id="kpiAssignments">0</span>
+                </div>
+                <div class="d-flex justify-content-between align-items-end">
+                    <div>
+                        <div class="fw-bold small">Assignments</div>
+                        <div class="text-muted" style="font-size: 0.72rem;">Tasks &amp; grading</div>
+                    </div>
+                    <i class="bi bi-chevron-right pastel-tile-chevron"></i>
+                </div>
             </a>
         </div>
     </div>

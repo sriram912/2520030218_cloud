@@ -3,123 +3,107 @@
 {% block title %}Login | AcademicCloud University ERP{% endblock %}
 
 {% block full_public_layout %}
-<div class="login-split-shell">
-    <div class="login-split-row">
-        <!-- Left Navy Brand Showcase (Reference Screenshot 2) -->
-        <section class="login-left-panel">
-            <div class="mb-4">
-                <svg width="170" height="170" viewBox="0 0 180 180" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="AcademicCloud Official Crest">
-                    <circle cx="90" cy="90" r="82" stroke="#FFFFFF" stroke-width="2.5" stroke-opacity="0.22" stroke-dasharray="10 6"/>
-                    <circle cx="90" cy="90" r="68" fill="#1F1F35" stroke="#FFFFFF" stroke-width="2.5" stroke-opacity="0.75"/>
-                    <circle cx="90" cy="90" r="56" fill="#292943" stroke="#13C4E8" stroke-width="1.5" stroke-opacity="0.5"/>
-                    <!-- Stylized Academic Cloud & Graduation Crest -->
-                    <path d="M56 108H123C132.94 108 141 99.94 141 90C141 80.74 134 73.11 124.96 72.12C121.65 57.76 108.79 47 93.4 47C76.62 47 62.77 59.81 61.12 76.19C51.5 77.67 44 85.94 44 96C44 102.63 49.37 108 56 108Z" fill="#FFFFFF"/>
-                    <path d="M90 59L118 73L90 87L62 73L90 59Z" fill="#292943"/>
-                    <path d="M75 81V94.5C75 99.2 81.72 103 90 103C98.28 103 105 99.2 105 94.5V81" stroke="#292943" stroke-width="4.5" stroke-linecap="round"/>
-                    <line x1="115" y1="75" x2="115" y2="95" stroke="#1769E8" stroke-width="3.5" stroke-linecap="round"/>
-                    <circle cx="115" cy="97" r="3" fill="#FFC107"/>
-                    <text x="90" y="132" text-anchor="middle" fill="#FFFFFF" font-family="Plus Jakarta Sans, Inter, sans-serif" font-size="10" font-weight="700" letter-spacing="2.2">UNIVERSITY ERP</text>
-                </svg>
-            </div>
-            <h1 class="fw-bold text-white brand-font mb-2" style="font-size: 2rem;">AcademicCloud</h1>
-            <p class="mb-0 text-light opacity-75" style="max-width: 380px; font-size: 0.94rem;">
-                Smart Academic Management. Connected Learning.
-            </p>
-        </section>
-
-        <!-- Right Centered White Card Login Column -->
-        <section class="login-right-panel">
-            <div class="d-flex justify-content-between align-items-center mb-3">
-                <a href="/" class="d-flex align-items-center gap-2 text-decoration-none">
-                    {{ academic_cloud_emblem(28, False) }}
-                    <span class="fw-bold brand-font" style="color: #292943; font-size: 0.96rem;">Academic<span style="color: #1769E8;">Cloud</span></span>
-                </a>
-                <a href="/" class="topbar-icon-btn border bg-white" title="Portal Overview" aria-label="Portal Overview">
-                    <i class="bi bi-house-door"></i>
-                </a>
-            </div>
-
-            <div class="login-card-box my-auto">
-                <div class="text-center mb-4">
-                    <h2 class="fw-bold brand-font mb-1" style="font-size: 1.45rem; color: #263247;">Login</h2>
-                    <div class="text-muted small">Sign in to your university portal</div>
+<main id="main-content" class="auth-sage-shell">
+    <div class="auth-sage-frame">
+        <!-- Sage-Mint Top Header (Reference Image 1) -->
+        <div class="auth-sage-top">
+            <div class="d-flex justify-content-between align-items-start mb-2">
+                <div class="auth-sage-cap" aria-hidden="true">
+                    <svg width="36" height="36" viewBox="0 0 24 24" fill="#0F2E2E" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M12 3L1 9l11 6 9-4.91V17h2V9L12 3z"/>
+                        <path d="M5 13.18v4L12 21l7-3.82v-4L12 17l-7-3.82z"/>
+                    </svg>
                 </div>
+                <a href="/" class="btn btn-sm rounded-pill px-3 fw-semibold" style="background: rgba(255,255,255,0.22); color: #ffffff; border: 1px solid rgba(255,255,255,0.35);">
+                    Home
+                </a>
+            </div>
+            <h1 class="fw-bold mb-0 text-white" style="font-size: 2.35rem; letter-spacing: -0.02em;">Hello!</h1>
+            <p class="mb-0 text-white opacity-90 fw-medium" style="font-size: 0.98rem;">Welcome to AcademicCloud</p>
+        </div>
 
-                {% with messages = get_flashed_messages(with_categories=true) %}
-                    {% if messages %}
-                        {% for category, msg in messages %}
-                            <div class="alert alert-{{ category }} alert-dismissible fade show py-2 small shadow-sm" role="alert">
-                                {{ msg }}
-                                <button type="button" class="btn-close btn-sm" data-bs-dismiss="alert" aria-label="Close"></button>
-                            </div>
-                        {% endfor %}
-                    {% endif %}
-                {% endwith %}
+        <!-- Overlapping Rounded Mint-White Sheet -->
+        <div class="auth-sage-sheet">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h2 class="h4 fw-bold mb-0" style="color: #0F3D3E;">Login</h2>
+                <span class="badge rounded-pill px-2 py-1" style="background: #DCEEE8; color: #0F4C4C; font-size: 0.72rem;">Admin &bull; Faculty &bull; Student</span>
+            </div>
 
-                <form action="/login" method="POST" id="loginForm">
-                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-                    <input type="hidden" name="next" value="{{ next_url or '' }}">
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, msg in messages %}
+                        <div class="alert alert-{{ category }} alert-dismissible fade show py-2 small shadow-sm rounded-3" role="alert">
+                            {{ msg }}
+                            <button type="button" class="btn-close btn-sm" data-bs-dismiss="alert" aria-label="Close"></button>
+                        </div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
 
-                    <div class="erp-field-box">
-                        <label for="emailInput" class="erp-field-label">Enter University Email <span class="text-danger">*</span></label>
+            <form action="/login" method="POST" id="loginForm">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <input type="hidden" name="next" value="{{ next_url or '' }}">
+
+                <div class="mb-3">
+                    <label for="emailInput" class="visually-hidden">University Email</label>
+                    <div class="auth-sage-input-wrap">
+                        <span class="auth-sage-input-icon" aria-hidden="true">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+                        </span>
                         <input type="email" class="form-control" id="emailInput" name="email"
                                value="{{ email_prefill or '' }}"
-                               placeholder="name@university.edu" required autofocus>
+                               placeholder="University Email" required autofocus>
                     </div>
+                </div>
 
-                    <div class="erp-field-box mb-2">
-                        <label for="passwordInput" class="erp-field-label">Enter Password <span class="text-danger">*</span></label>
-                        <div class="input-group">
-                            <input type="password" class="form-control" id="passwordInput" name="password"
-                                   placeholder="Enter your password" required>
-                            <button class="btn btn-outline-secondary" type="button" onclick="togglePassword()" aria-label="Show or hide password">
-                                <i class="bi bi-eye" id="toggleEyeIcon"></i>
-                            </button>
-                        </div>
-                    </div>
-
-                    <div class="d-flex justify-content-between align-items-center mb-3 mt-2">
-                        <div class="form-check">
-                            <input class="form-check-input" type="checkbox" id="rememberCheck" name="remember_me" value="1">
-                            <label class="form-check-label small text-muted" for="rememberCheck">Remember me</label>
-                        </div>
-                        <span class="badge bg-light text-secondary border small">Admin &bull; Faculty &bull; Student</span>
-                    </div>
-
-                    <div class="d-flex justify-content-center align-items-center gap-2 mb-3 small flex-wrap">
-                        <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none fw-medium" style="color: #b91c1c;"
-                                data-bs-toggle="modal" data-bs-target="#forgotPasswordModal">
-                            Forgot Password?
+                <div class="mb-2">
+                    <label for="passwordInput" class="visually-hidden">Password</label>
+                    <div class="auth-sage-input-wrap">
+                        <span class="auth-sage-input-icon" aria-hidden="true">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                        </span>
+                        <input type="password" class="form-control" id="passwordInput" name="password"
+                               placeholder="Password" required>
+                        <button class="btn btn-link text-decoration-none px-3" type="button" onclick="togglePassword()" aria-label="Show or hide password" style="color: #5E837B;">
+                            <i class="bi bi-eye" id="toggleEyeIcon"></i>
                         </button>
-                        <span class="text-muted">|</span>
-                        <a href="/register" class="text-decoration-none fw-medium" style="color: #b91c1c;">
-                            Student Registration?
-                        </a>
                     </div>
+                </div>
 
-                    <button type="submit" class="btn btn-erp-navy w-100 py-2">
-                        Login
+                <div class="d-flex justify-content-between align-items-center mb-3 mt-2 px-1">
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" id="rememberCheck" name="remember_me" value="1">
+                        <label class="form-check-label small" for="rememberCheck" style="color: #3B5F58;">Remember me</label>
+                    </div>
+                    <button type="button" class="btn btn-link btn-sm p-0 auth-sage-link small"
+                            data-bs-toggle="modal" data-bs-target="#forgotPasswordModal">
+                        Forgot Password?
                     </button>
-                </form>
-            </div>
+                </div>
 
-            <div class="text-center mt-3 small text-muted">
-                Protected by CSRF &amp; Role-Based Access Control
-            </div>
-        </section>
+                <button type="submit" class="btn btn-sage-teal w-100 mb-3">
+                    Login
+                </button>
+
+                <div class="text-center small pt-2 border-top" style="border-color: #D5E5E0 !important; color: #3B5F58;">
+                    New student?
+                    <a href="/register" class="auth-sage-link ms-1">Sign Up / Register</a>
+                </div>
+            </form>
+        </div>
     </div>
 
-    <footer class="login-navy-footer">
-        &copy; 2026 AcademicCloud University Management System &bull; Smart Academic Management. Connected Learning.
-    </footer>
-</div>
+    <p class="text-white opacity-75 small mt-3 mb-0 text-center">
+        &copy; 2026 AcademicCloud &bull; Protected by CSRF &amp; Role-Based Access Control
+    </p>
+</main>
 
 <!-- Local Password Recovery Guidance Modal -->
 <div class="modal fade" id="forgotPasswordModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title fw-bold"><i class="bi bi-shield-lock text-primary me-2"></i>Password Recovery</h5>
+        <div class="modal-content rounded-4 border-0 shadow">
+            <div class="modal-header border-0 pb-0">
+                <h5 class="modal-title fw-bold" style="color: #0F3D3E;"><i class="bi bi-shield-lock text-success me-2"></i>Password Recovery</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body small text-secondary">
@@ -132,8 +116,8 @@
                 </ul>
                 <p class="mb-0 text-muted">Once signed in with a temporary password, update it immediately under Account Settings.</p>
             </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn-erp-navy btn-sm px-3" data-bs-dismiss="modal">Close</button>
+            <div class="modal-footer border-0 pt-0">
+                <button type="button" class="btn btn-sage-teal btn-sm px-4" data-bs-dismiss="modal">Close</button>
             </div>
         </div>
     </div>
