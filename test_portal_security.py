@@ -492,6 +492,49 @@ class PortalSecurityAndFeatureTests(unittest.TestCase):
         marks_data = json.loads(marks_res.data)
         self.assertTrue(any(s['roll_number'] == 'CS2026-999' for s in marks_data['students']))
 
+    def test_19_student_timetable_generated_from_enrolled_courses(self):
+        """30. Newly registered student immediately receives a clash-free timetable matching only enrolled courses."""
+        # Unauthenticated requests should be blocked
+        self.assertEqual(self.client.get('/api/student/timetable').status_code, 401)
+        self.assertEqual(self.client.get('/student/timetable').status_code, 302)
+
+        reg_page = self.client.get('/register')
+        csrf_reg = re.search(r'name="csrf_token"\s+value="([^"]+)"', reg_page.data.decode('utf-8')).group(1)
+
+        res_ok = self.client.post(
+            '/register',
+            data={
+                'csrf_token': csrf_reg,
+                'name': 'Timetable Student',
+                'email': 'timetable.student@student.university.edu',
+                'roll_number': 'CS2026-TT1',
+                'department': 'Computer Science',
+                'program': 'B.Tech Computer Science',
+                'year_of_study': '3',
+                'section': 'B',
+                'course_ids': ['1', '2'],  # CS401 and CS302 (not IT305)
+                'password': 'ValidPass123',
+                'confirm_password': 'ValidPass123',
+            },
+            follow_redirects=True,
+        )
+        self.assertEqual(res_ok.status_code, 200)
+
+        # Page renders cleanly
+        tt_page = self.client.get('/student/timetable')
+        self.assertEqual(tt_page.status_code, 200)
+        self.assertIn(b'Weekly Class Timetable', tt_page.data)
+
+        # API returns CS401 & CS302 slots only, with zero slot collisions
+        tt_res = self.client.get('/api/student/timetable')
+        self.assertEqual(tt_res.status_code, 200)
+        self.assertIn('no-store', tt_res.headers.get('Cache-Control', ''))
+        tt_data = json.loads(tt_res.data)
+        codes = {e['course_code'] for e in tt_data['entries']}
+        self.assertEqual(codes, {'CS401', 'CS302'})
+        slot_pairs = [(e['day_index'], e['slot_index']) for e in tt_data['entries']]
+        self.assertEqual(len(slot_pairs), len(set(slot_pairs)))
+
 
 if __name__ == '__main__':
     unittest.main()

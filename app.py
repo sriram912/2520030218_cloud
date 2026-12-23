@@ -902,6 +902,12 @@ def create_app(config_class=Config):
     def student_assignments_page():
         return render_template('student_assignments.html')
 
+    @app.route('/student/timetable', methods=['GET'])
+    @role_required('Student', 'Admin')
+    def student_timetable_page():
+        """Personalized weekly timetable generated from the student's enrolled courses."""
+        return render_template('student_timetable.html')
+
     @app.route('/faculty/dashboard', methods=['GET'])
     @role_required('Faculty', 'Admin')
     def faculty_dashboard_page():
@@ -930,8 +936,149 @@ def create_app(config_class=Config):
         return render_template('admin_dashboard.html')
 
     # ==========================================================================
-    # STUDENT DASHBOARD & SELF-ENROLLMENT APIs
+    # STUDENT DASHBOARD, TIMETABLE & SELF-ENROLLMENT APIs
     # ==========================================================================
+    TIMETABLE_DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday']
+    TIMETABLE_SLOTS = [
+        {"index": 0, "label": "09:00 – 09:50", "short": "09:00"},
+        {"index": 1, "label": "10:00 – 10:50", "short": "10:00"},
+        {"index": 2, "label": "11:10 – 12:00", "short": "11:10"},
+        {"index": 3, "label": "01:30 – 02:20", "short": "01:30"},
+        {"index": 4, "label": "02:30 – 03:20", "short": "02:30"},
+    ]
+    PRESET_COURSE_SLOTS = {
+        'CS401': [
+            (0, 0, 'C-201', 'Lecture'),
+            (2, 1, 'C-201', 'Lecture'),
+            (4, 2, 'Cloud Lab 1', 'Lab'),
+        ],
+        'CS302': [
+            (0, 1, 'C-204', 'Lecture'),
+            (1, 2, 'C-204', 'Lecture'),
+            (3, 0, 'DB Lab 2', 'Lab'),
+        ],
+        'IT305': [
+            (1, 0, 'IT-105', 'Lecture'),
+            (3, 1, 'IT-105', 'Lecture'),
+            (4, 3, 'Net Lab 1', 'Lab'),
+        ],
+    }
+    TIMETABLE_COLORS = ['lavender', 'mint', 'sky', 'peach', 'amber', 'teal']
+
+    def _build_student_timetable(enrolled_courses):
+        """Deterministically builds a clash-free Mon-Fri weekly timetable from enrolled courses."""
+        occupied = set()
+        entries = []
+        color_map = {}
+
+        # First place preset courses so core schedules remain stable across cohorts
+        sorted_courses = sorted(enrolled_courses, key=lambda c: c.course_code)
+        for idx, c in enumerate(sorted_courses):
+            code = (c.course_code or '').upper()
+            color_map[code] = TIMETABLE_COLORS[idx % len(TIMETABLE_COLORS)]
+            fac = c.assigned_faculty
+            fac_name = fac.user.name if fac and fac.user else 'Faculty assignment pending'
+            fac_email = fac.user.email if fac and fac.user else ''
+
+            if code in PRESET_COURSE_SLOTS:
+                for day_idx, slot_idx, room, kind in PRESET_COURSE_SLOTS[code]:
+                    occupied.add((day_idx, slot_idx))
+                    entries.append({
+                        "day": TIMETABLE_DAYS[day_idx],
+                        "day_index": day_idx,
+                        "slot_index": slot_idx,
+                        "time": TIMETABLE_SLOTS[slot_idx]["label"],
+                        "course_id": c.course_id,
+                        "course_code": c.course_code,
+                        "course_name": c.course_name,
+                        "faculty_name": fac_name,
+                        "faculty_email": fac_email,
+                        "room": room,
+                        "type": kind,
+                        "color": color_map[code],
+                    })
+
+        # Place any custom/admin-created courses into remaining free clash-free slots
+        free_slots = [
+            (d, s)
+            for s in range(len(TIMETABLE_SLOTS))
+            for d in range(len(TIMETABLE_DAYS))
+            if (d, s) not in occupied
+        ]
+        for idx, c in enumerate(sorted_courses):
+            code = (c.course_code or '').upper()
+            if code in PRESET_COURSE_SLOTS:
+                continue
+            fac = c.assigned_faculty
+            fac_name = fac.user.name if fac and fac.user else 'Faculty assignment pending'
+            fac_email = fac.user.email if fac and fac.user else ''
+            picked = []
+            for _ in range(3):
+                if not free_slots:
+                    break
+                # Prefer spreading across distinct days
+                candidate = next(
+                    (pair for pair in free_slots if pair[0] not in {p[0] for p in picked}),
+                    free_slots[0]
+                )
+                free_slots.remove(candidate)
+                picked.append(candidate)
+            for j, (day_idx, slot_idx) in enumerate(picked):
+                kind = 'Lab' if j == 2 else 'Lecture'
+                room = f"Lab-{(c.course_id % 4) + 1}" if kind == 'Lab' else f"R-30{(c.course_id % 9) + 1}"
+                entries.append({
+                    "day": TIMETABLE_DAYS[day_idx],
+                    "day_index": day_idx,
+                    "slot_index": slot_idx,
+                    "time": TIMETABLE_SLOTS[slot_idx]["label"],
+                    "course_id": c.course_id,
+                    "course_code": c.course_code,
+                    "course_name": c.course_name,
+                    "faculty_name": fac_name,
+                    "faculty_email": fac_email,
+                    "room": room,
+                    "type": kind,
+                    "color": color_map[code],
+                })
+
+        entries.sort(key=lambda e: (e["day_index"], e["slot_index"]))
+        return entries
+
+    @app.route('/api/student/timetable', methods=['GET'])
+    @role_required('Student', 'Admin')
+    def get_student_timetable_data():
+        """Returns the authenticated student's personalized weekly timetable based on enrollments."""
+        user = get_current_user()
+        if user.role == 'Student':
+            student = user.student_profile
+        else:
+            req_sid = request.args.get('student_id', type=int)
+            student = db.session.get(Student, req_sid) if req_sid else Student.query.first()
+
+        if not student:
+            return jsonify({"status": "error", "message": "Student profile not found."}), 404
+
+        enrollments = Enrollment.query.filter_by(student_id=student.student_id).all()
+        enrolled_courses = [e.course for e in enrollments if e.course]
+        entries = _build_student_timetable(enrolled_courses)
+
+        return jsonify({
+            "status": "success",
+            "student": {
+                "student_id": student.student_id,
+                "name": student.user.name if student.user else user.name,
+                "roll_number": student.roll_number,
+                "section": student.section,
+                "department": student.department,
+                "program": student.course,
+            },
+            "days": TIMETABLE_DAYS,
+            "slots": TIMETABLE_SLOTS,
+            "total_courses": len(enrolled_courses),
+            "total_classes_per_week": len(entries),
+            "entries": entries,
+        })
+
     @app.route('/api/student/dashboard', methods=['GET'])
     @role_required('Student', 'Admin')
     def get_student_dashboard_data():
