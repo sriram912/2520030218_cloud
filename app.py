@@ -962,6 +962,16 @@ def create_app(config_class=Config):
             (3, 1, 'IT-105', 'Lecture'),
             (4, 3, 'Net Lab 1', 'Lab'),
         ],
+        'CS304': [
+            (1, 1, 'C-202', 'Lecture'),
+            (2, 3, 'C-202', 'Lecture'),
+            (3, 4, 'OS Lab 1', 'Lab'),
+        ],
+        'IT402': [
+            (0, 3, 'IT-108', 'Lecture'),
+            (2, 0, 'IT-108', 'Lecture'),
+            (4, 0, 'Web Lab 1', 'Lab'),
+        ],
     }
     TIMETABLE_COLORS = ['lavender', 'mint', 'sky', 'peach', 'amber', 'teal']
 
@@ -2803,6 +2813,21 @@ def _bootstrap_cloud_database_if_empty(flask_app):
             db.session.execute(text("PRAGMA synchronous=NORMAL"))
         db.create_all()
         if User.query.count() > 0:
+            # Idempotently ensure the two extended catalog courses exist on already-seeded DBs
+            fac1_u_existing = User.query.filter_by(email="rsmith@university.edu").first()
+            fac2_u_existing = User.query.filter_by(email="sjenkins@university.edu").first()
+            fac1_id = fac1_u_existing.faculty_profile.faculty_id if fac1_u_existing and fac1_u_existing.faculty_profile else None
+            fac2_id = fac2_u_existing.faculty_profile.faculty_id if fac2_u_existing and fac2_u_existing.faculty_profile else None
+            added_any = False
+            for code, cname, fid in [
+                ("CS304", "Operating Systems", fac1_id),
+                ("IT402", "Web Technologies & APIs", fac2_id),
+            ]:
+                if not Course.query.filter_by(course_code=code).first():
+                    db.session.add(Course(course_code=code, course_name=cname, faculty_id=fid))
+                    added_any = True
+            if added_any:
+                db.session.commit()
             db.session.remove()
             db.engine.dispose()
             return
@@ -2834,7 +2859,9 @@ def _bootstrap_cloud_database_if_empty(flask_app):
         c1 = Course(course_code="CS401", course_name="Cloud Computing Architecture", faculty_id=fac1.faculty_id)
         c2 = Course(course_code="CS302", course_name="Database Management Systems", faculty_id=fac1.faculty_id)
         c3 = Course(course_code="IT305", course_name="Distributed Systems & Security", faculty_id=fac2.faculty_id)
-        db.session.add_all([c1, c2, c3])
+        c4 = Course(course_code="CS304", course_name="Operating Systems", faculty_id=fac1.faculty_id)
+        c5 = Course(course_code="IT402", course_name="Web Technologies & APIs", faculty_id=fac2.faculty_id)
+        db.session.add_all([c1, c2, c3, c4, c5])
         db.session.flush()
 
         db.session.add_all([
