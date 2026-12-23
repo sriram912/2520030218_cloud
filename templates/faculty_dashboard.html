@@ -93,8 +93,13 @@
             <h5 class="fw-bold mb-0"><i class="bi bi-person-lines-fill text-primary me-2"></i>Students Enrolled in Your Courses</h5>
             <small class="text-muted">Access restricted strictly to students enrolled in your assigned courses</small>
         </div>
-        <div style="min-width: 220px;">
-            <input type="text" id="studentSearch" class="form-control form-control-sm" placeholder="Filter by name, roll no, or course..." oninput="renderStudentRoster()">
+        <div class="d-flex align-items-center gap-2 flex-wrap">
+            <button type="button" class="btn btn-outline-primary btn-sm px-3 fw-semibold" onclick="loadFacultyDashboard()">
+                <i class="bi bi-arrow-clockwise me-1"></i> Refresh Roster
+            </button>
+            <div style="min-width: 220px;">
+                <input type="text" id="studentSearch" class="form-control form-control-sm" placeholder="Filter by name, roll no, or course..." oninput="renderStudentRoster()">
+            </div>
         </div>
     </div>
 

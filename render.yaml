@@ -1,10 +1,16 @@
+databases:
+  - name: academiccloud-db
+    plan: free
+    databaseName: student_academic_management
+    user: sam_app
+
 services:
   - type: web
     name: academiccloud-erp
     runtime: python
     plan: free
     buildCommand: pip install -r requirements.txt
-    startCommand: gunicorn --preload --workers 3 --bind 0.0.0.0:$PORT app:app
+    startCommand: gunicorn --preload --workers 2 --threads 4 --bind 0.0.0.0:$PORT app:app
     healthCheckPath: /api/health
     envVars:
       - key: PYTHON_VERSION
@@ -16,6 +22,8 @@ services:
       - key: AUTO_INIT_DB
         value: "true"
       - key: DATABASE_URL
-        value: sqlite:///academiccloud_portal.db
+        fromDatabase:
+          name: academiccloud-db
+          property: connectionString
       - key: DEMO_DEFAULT_PASSWORD
         sync: false

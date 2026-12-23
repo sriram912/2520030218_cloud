@@ -2,6 +2,7 @@ import unittest
 import json
 import uuid
 import io
+import re
 from sqlalchemy import text
 from config import Config
 from app import create_app, reset_rate_limiter
@@ -419,6 +420,77 @@ class PortalSecurityAndFeatureTests(unittest.TestCase):
             self.assertEqual(val, 1)
             tables = [row[0] for row in db.session.execute(text("SHOW TABLES")).fetchall()]
             self.assertEqual(len(tables), 11)
+
+    def test_18_student_registration_immediately_reflects_in_faculty_portal(self):
+        """29. Registering a student for CS401 immediately appears in Dr. Smith's roster & APIs return no-store."""
+        reg_page = self.client.get('/register')
+        self.assertEqual(reg_page.status_code, 200)
+        html_text = reg_page.data.decode('utf-8')
+        m = re.search(r'name="csrf_token"\s+value="([^"]+)"', html_text)
+        self.assertIsNotNone(m)
+        csrf_reg = m.group(1)
+
+        # Browser form POST with 0 courses should be rejected cleanly with flash alert (redirect back to /register)
+        res_empty = self.client.post(
+            '/register',
+            data={
+                'csrf_token': csrf_reg,
+                'name': 'Zero Course Student',
+                'email': 'zero.course@student.university.edu',
+                'roll_number': 'CS2026-ZERO',
+                'department': 'Computer Science',
+                'program': 'B.Tech Computer Science',
+                'year_of_study': '4',
+                'section': 'A',
+                'password': 'ValidPass123',
+                'confirm_password': 'ValidPass123',
+            },
+            follow_redirects=True,
+        )
+        self.assertEqual(res_empty.status_code, 400)
+        self.assertIn(b'Please select at least one course', res_empty.data)
+        self.assertIsNone(User.query.filter_by(email='zero.course@student.university.edu').first())
+
+        # Valid browser form POST with CS401 (course_id=1, assigned to Dr. Robert Smith)
+        res_ok = self.client.post(
+            '/register',
+            data={
+                'csrf_token': csrf_reg,
+                'name': 'Fresh Cloud Student',
+                'email': 'fresh.cloud@student.university.edu',
+                'roll_number': 'CS2026-999',
+                'department': 'Computer Science',
+                'program': 'B.Tech Computer Science',
+                'year_of_study': '4',
+                'section': 'A',
+                'course_ids': ['1'],
+                'password': 'ValidPass123',
+                'confirm_password': 'ValidPass123',
+            },
+            follow_redirects=True,
+        )
+        self.assertEqual(res_ok.status_code, 200)
+
+        # Login as Dr. Robert Smith and confirm student appears everywhere with Cache-Control: no-store
+        login_as(self.client, 'rsmith@university.edu')
+
+        dash_res = self.client.get('/api/faculty/dashboard')
+        self.assertEqual(dash_res.status_code, 200)
+        self.assertIn('no-store', dash_res.headers.get('Cache-Control', ''))
+        dash_data = json.loads(dash_res.data)
+        self.assertTrue(any(s['roll_number'] == 'CS2026-999' for s in dash_data['students']))
+
+        roster_res = self.client.get('/api/courses/1/students')
+        self.assertEqual(roster_res.status_code, 200)
+        self.assertIn('no-store', roster_res.headers.get('Cache-Control', ''))
+        roster_data = json.loads(roster_res.data)
+        self.assertTrue(any(s['roll_number'] == 'CS2026-999' for s in roster_data['students']))
+
+        marks_res = self.client.get('/api/assessments/1/marks')
+        self.assertEqual(marks_res.status_code, 200)
+        self.assertIn('no-store', marks_res.headers.get('Cache-Control', ''))
+        marks_data = json.loads(marks_res.data)
+        self.assertTrue(any(s['roll_number'] == 'CS2026-999' for s in marks_data['students']))
 
 
 if __name__ == '__main__':

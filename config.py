@@ -65,7 +65,9 @@ class Config:
         if _explicit_db_url.startswith("mysql://"):
             SQLALCHEMY_DATABASE_URI = _explicit_db_url.replace("mysql://", "mysql+pymysql://", 1)
         elif _explicit_db_url.startswith("postgres://"):
-            SQLALCHEMY_DATABASE_URI = _explicit_db_url.replace("postgres://", "postgresql://", 1)
+            SQLALCHEMY_DATABASE_URI = _explicit_db_url.replace("postgres://", "postgresql+psycopg://", 1)
+        elif _explicit_db_url.startswith("postgresql://"):
+            SQLALCHEMY_DATABASE_URI = _explicit_db_url.replace("postgresql://", "postgresql+psycopg://", 1)
         else:
             SQLALCHEMY_DATABASE_URI = _explicit_db_url
     else:

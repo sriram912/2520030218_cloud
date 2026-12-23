@@ -46,7 +46,10 @@
             <h5 class="fw-bold mb-1" id="courseHeaderTitle">Course Students</h5>
             <span class="text-muted small" id="rosterSubText">Enrolled students</span>
         </div>
-        <div class="d-flex gap-2">
+        <div class="d-flex flex-wrap gap-2">
+            <button type="button" class="btn btn-outline-primary btn-sm px-3 fw-semibold" onclick="loadStudents()">
+                <i class="bi bi-arrow-clockwise me-1"></i> Refresh Roster
+            </button>
             <button type="button" class="btn btn-outline-success btn-sm px-3 fw-semibold" onclick="bulkSetAttendance('Present')">
                 <i class="bi bi-check-all me-1"></i> Mark All Present
             </button>
@@ -57,13 +60,13 @@
     </div>
 
     <div class="table-responsive">
-        <table class="table erp-table mb-0">
+        <table class="table erp-table align-middle mb-0">
             <thead>
                 <tr>
-                    <th style="width: 14%;">Roll Number</th>
-                    <th style="width: 28%;">Student Name</th>
-                    <th style="width: 20%;">Section &amp; Program</th>
-                    <th style="width: 38%;" class="text-center">Attendance Status</th>
+                    <th style="width: 13%;">Roll Number</th>
+                    <th style="width: 25%;">Student Name</th>
+                    <th style="width: 22%;">Section &amp; Program</th>
+                    <th style="width: 40%;" class="text-center">Attendance Status</th>
                 </tr>
             </thead>
             <tbody id="studentTableBody"></tbody>
@@ -194,18 +197,18 @@
                             <span class="small text-muted">${escapeHtml(s.course)}</span>
                         </td>
                         <td class="text-center">
-                            <div class="btn-group btn-group-sm flex-wrap" role="group">
+                            <div class="d-flex justify-content-center flex-wrap gap-1" role="group" aria-label="Attendance status for ${escapeHtml(s.name)}">
                                 <input type="radio" class="btn-check attendance-radio" name="status_${s.student_id}" id="present_${s.student_id}" value="Present" ${isPresent ? 'checked' : ''} data-student-id="${s.student_id}" onchange="updateLiveCounters()">
-                                <label class="btn btn-outline-success fw-semibold" for="present_${s.student_id}">Present</label>
+                                <label class="btn btn-sm btn-outline-success fw-semibold px-2" for="present_${s.student_id}">Present</label>
 
                                 <input type="radio" class="btn-check attendance-radio" name="status_${s.student_id}" id="absent_${s.student_id}" value="Absent" ${isAbsent ? 'checked' : ''} data-student-id="${s.student_id}" onchange="updateLiveCounters()">
-                                <label class="btn btn-outline-danger fw-semibold" for="absent_${s.student_id}">Absent</label>
+                                <label class="btn btn-sm btn-outline-danger fw-semibold px-2" for="absent_${s.student_id}">Absent</label>
 
                                 <input type="radio" class="btn-check attendance-radio" name="status_${s.student_id}" id="late_${s.student_id}" value="Late" ${isLate ? 'checked' : ''} data-student-id="${s.student_id}" onchange="updateLiveCounters()">
-                                <label class="btn btn-outline-warning fw-semibold" for="late_${s.student_id}">Late</label>
+                                <label class="btn btn-sm btn-outline-warning fw-semibold px-2" for="late_${s.student_id}">Late</label>
 
                                 <input type="radio" class="btn-check attendance-radio" name="status_${s.student_id}" id="excused_${s.student_id}" value="Excused" ${isExcused ? 'checked' : ''} data-student-id="${s.student_id}" onchange="updateLiveCounters()">
-                                <label class="btn btn-outline-info fw-semibold" for="excused_${s.student_id}">Excused</label>
+                                <label class="btn btn-sm btn-outline-info fw-semibold px-2" for="excused_${s.student_id}">Excused</label>
                             </div>
                         </td>
                     `;

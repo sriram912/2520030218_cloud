@@ -328,6 +328,14 @@ def create_app(config_class=Config):
                 flash(msg, "danger")
                 return redirect(request.referrer or url_for('login'))
 
+    @app.after_request
+    def prevent_stale_api_cache(response):
+        """Ensure dynamic API rosters, marks, and dashboards are never cached by browsers or proxies."""
+        if request.path.startswith('/api/'):
+            response.headers['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
+            response.headers['Pragma'] = 'no-cache'
+        return response
+
     def login_required(fn):
         @wraps(fn)
         def wrapper(*args, **kwargs):
@@ -589,6 +597,10 @@ def create_app(config_class=Config):
                 flash(e, "danger")
             return render_template('register.html', courses=available_courses, form_data=data), 400
 
+        if not wants_json_response() and not valid_courses and available_courses:
+            flash("Please select at least one course so your account is automatically linked with its assigned faculty.", "danger")
+            return render_template('register.html', courses=available_courses, form_data=data), 400
+
         # Atomic transaction for User + Student + Enrollments
         try:
             new_user = User(
@@ -640,6 +652,13 @@ def create_app(config_class=Config):
         session['student_id'] = new_student.student_id
         session['csrf_token'] = secrets.token_hex(32)
 
+        matched_faculty_summary = [
+            f"{c.course_code} ({c.assigned_faculty.user.name})"
+            if (c.assigned_faculty and c.assigned_faculty.user)
+            else f"{c.course_code} (Faculty assignment pending)"
+            for c in valid_courses
+        ]
+
         if wants_json_response():
             return jsonify({
                 "status": "success",
@@ -656,11 +675,15 @@ def create_app(config_class=Config):
                     "program": new_student.course,
                     "year_of_study": new_student.year_of_study,
                     "section": new_student.section,
-                    "enrolled_courses": [c.course_code for c in valid_courses]
+                    "enrolled_courses": [c.course_code for c in valid_courses],
+                    "matched_faculty": matched_faculty_summary
                 }
             }), 201
 
-        flash("Registration successful! Your student portal and faculty matches are ready.", "success")
+        if matched_faculty_summary:
+            flash(f"Registration successful! Enrolled & matched with faculty: {', '.join(matched_faculty_summary)}.", "success")
+        else:
+            flash("Registration successful! Your student portal is ready.", "success")
         return redirect(url_for('student_dashboard_page'))
 
     @app.route('/logout', methods=['GET', 'POST'])
@@ -2628,8 +2651,13 @@ def _bootstrap_cloud_database_if_empty(flask_app):
     from datetime import date, timedelta
     os.makedirs(flask_app.instance_path, exist_ok=True)
     with flask_app.app_context():
+        if db.engine.dialect.name == 'sqlite':
+            db.session.execute(text("PRAGMA journal_mode=WAL"))
+            db.session.execute(text("PRAGMA synchronous=NORMAL"))
         db.create_all()
         if User.query.count() > 0:
+            db.session.remove()
+            db.engine.dispose()
             return
 
         seed_pwd = os.getenv("DEMO_DEFAULT_PASSWORD") or secrets.token_urlsafe(12)
@@ -2694,6 +2722,8 @@ def _bootstrap_cloud_database_if_empty(flask_app):
             Assignment(course_id=c2.course_id, title="Relational Schema Normalization", description="Normalize sample tables to 3NF.", deadline=datetime.now() + timedelta(days=5)),
         ])
         db.session.commit()
+        db.session.remove()
+        db.engine.dispose()
 
 
 app = create_app()

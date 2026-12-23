@@ -88,14 +88,23 @@
 
                 <!-- Course Enrollment & Automatic Faculty Matching -->
                 <div class="mb-4">
-                    <label class="form-label fw-semibold small text-secondary mb-2">
-                        SELECT YOUR COURSES (AUTO-MATCHES ASSIGNED FACULTY)
-                    </label>
+                    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+                        <label class="form-label fw-semibold small text-secondary mb-0">
+                            SELECT YOUR COURSES (AUTO-MATCHES ASSIGNED FACULTY) *
+                        </label>
+                        <span class="badge bg-primary-subtle text-primary border border-primary-subtle" id="courseSelectHint">
+                            Select &ge; 1 course to link with assigned faculty
+                        </span>
+                    </div>
+                    <div id="courseSelectionAlert" class="alert alert-danger py-2 px-3 small d-none" role="alert">
+                        <i class="bi bi-exclamation-triangle-fill me-1"></i>
+                        Please select at least one course so your account is automatically linked to the course faculty.
+                    </div>
                     <div class="row g-3">
                         {% for c in courses %}
                         <div class="col-md-6">
-                            <label class="erp-card p-3 d-flex align-items-start gap-3 cursor-pointer w-100" style="cursor: pointer;">
-                                <input class="form-check-input mt-1 flex-shrink-0" type="checkbox" name="course_ids" value="{{ c.course_id }}">
+                            <label class="erp-card p-3 d-flex align-items-start gap-3 w-100 course-option-card" style="cursor: pointer; transition: border-color 0.15s ease, background-color 0.15s ease;">
+                                <input class="form-check-input mt-1 flex-shrink-0 course-checkbox" type="checkbox" name="course_ids" value="{{ c.course_id }}">
                                 <div>
                                     <div class="d-flex align-items-center gap-2 mb-1">
                                         <span class="code-pill">{{ c.course_code }}</span>
@@ -129,4 +138,49 @@
         </div>
     </div>
 </div>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const checkboxes = document.querySelectorAll('.course-checkbox');
+    const hint = document.getElementById('courseSelectHint');
+    const alertBox = document.getElementById('courseSelectionAlert');
+    const form = document.querySelector('form[action="/register"], form[method="POST"]');
+
+    function syncCourseCards() {
+        let count = 0;
+        checkboxes.forEach(cb => {
+            const card = cb.closest('.course-option-card');
+            if (cb.checked) {
+                count += 1;
+                if (card) card.classList.add('border-primary', 'bg-primary', 'bg-opacity-10');
+            } else if (card) {
+                card.classList.remove('border-primary', 'bg-primary', 'bg-opacity-10');
+            }
+        });
+        if (hint) {
+            hint.textContent = count > 0
+                ? `${count} course${count === 1 ? '' : 's'} selected — faculty will sync immediately`
+                : 'Select ≥ 1 course to link with assigned faculty';
+        }
+        if (count > 0 && alertBox) {
+            alertBox.classList.add('d-none');
+        }
+    }
+
+    checkboxes.forEach(cb => cb.addEventListener('change', syncCourseCards));
+    syncCourseCards();
+
+    if (form && checkboxes.length > 0) {
+        form.addEventListener('submit', (e) => {
+            const anyChecked = Array.from(checkboxes).some(cb => cb.checked);
+            if (!anyChecked) {
+                e.preventDefault();
+                if (alertBox) {
+                    alertBox.classList.remove('d-none');
+                    alertBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                }
+            }
+        });
+    }
+});
+</script>
 {% endblock %}

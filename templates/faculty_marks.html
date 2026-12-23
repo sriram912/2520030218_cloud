@@ -39,7 +39,12 @@
             <h5 class="fw-bold mb-1" id="assessmentHeaderTitle">Assessment Marks</h5>
             <span class="text-muted small">Enter numeric scores up to the maximum marks allowed</span>
         </div>
-        <span class="badge bg-primary fs-6 px-3 py-2" id="maxMarksBadge">Maximum: 50.00</span>
+        <div class="d-flex align-items-center gap-2 flex-wrap">
+            <button type="button" class="btn btn-outline-primary btn-sm px-3 fw-semibold" onclick="loadStudentMarks()">
+                <i class="bi bi-arrow-clockwise me-1"></i> Refresh Roster
+            </button>
+            <span class="badge bg-primary fs-6 px-3 py-2" id="maxMarksBadge">Maximum: 50.00</span>
+        </div>
     </div>
 
     <div class="table-responsive">
