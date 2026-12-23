@@ -308,37 +308,42 @@
     </div>
 {% else %}
     {% block full_public_layout %}
+    <a href="#main-content" class="skip-link">Skip to main content</a>
     <!-- Standard Public Shell (Overview / Self-Registration / Error) -->
-    <nav class="navbar navbar-expand-lg public-navbar sticky-top">
-        <div class="container">
-            <a class="navbar-brand fw-bold d-flex align-items-center gap-2 text-dark" href="/">
-                {{ academic_cloud_emblem(30, False) }}
-                <span class="brand-font" style="color: #292943;">Academic<span style="color: #1769E8;">Cloud</span></span>
-            </a>
-            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#publicNav">
-                <span class="navbar-toggler-icon"></span>
-            </button>
-            <div class="collapse navbar-collapse" id="publicNav">
-                <ul class="navbar-nav ms-auto align-items-lg-center gap-2 mt-2 mt-lg-0">
-                    <li class="nav-item">
-                        <a class="nav-link fw-medium {% if request.path == '/' %}text-primary fw-semibold{% endif %}" href="/">Portal Overview</a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="btn btn-outline-primary btn-sm px-3 fw-semibold" href="/register">
-                            <i class="bi bi-person-plus me-1"></i> Student Registration
-                        </a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="btn btn-erp-navy btn-sm px-3" href="/login">
-                            <i class="bi bi-box-arrow-in-right me-1"></i> Login
-                        </a>
-                    </li>
-                </ul>
+    <header>
+        <nav class="navbar navbar-expand-lg public-navbar sticky-top" aria-label="Primary navigation">
+            <div class="container">
+                <a class="navbar-brand fw-bold d-flex align-items-center gap-2 text-dark" href="/">
+                    {{ academic_cloud_emblem(30, False) }}
+                    <span class="brand-font" style="color: #292943;">Academic<span style="color: #1769E8;">Cloud</span></span>
+                </a>
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#publicNav" aria-controls="publicNav" aria-expanded="false" aria-label="Toggle navigation">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+                <div class="collapse navbar-collapse" id="publicNav">
+                    <ul class="navbar-nav ms-auto align-items-lg-center gap-2 mt-2 mt-lg-0">
+                        <li class="nav-item">
+                            <a class="nav-link fw-medium {% if request.path == '/' %}text-primary fw-semibold{% endif %}" href="/">Portal Overview</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="btn btn-outline-primary btn-sm px-3 fw-semibold btn-touch-sm" href="/register">
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="me-1" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg>
+                                Student Registration
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="btn btn-erp-navy btn-sm px-3 btn-touch-sm" href="/login">
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="me-1" aria-hidden="true"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
+                                Login
+                            </a>
+                        </li>
+                    </ul>
+                </div>
             </div>
-        </div>
-    </nav>
+        </nav>
+    </header>
 
-    <main class="container py-4 py-md-5 flex-grow-1">
+    <main id="main-content" class="container py-4 py-md-5 flex-grow-1" tabindex="-1">
         {% with messages = get_flashed_messages(with_categories=true) %}
             {% if messages %}
                 {% for category, msg in messages %}

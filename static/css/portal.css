@@ -788,3 +788,112 @@ body.sidebar-collapsed .erp-main {
         display: none;
     }
 }
+
+/* ==========================================================================
+   Accessibility, Landing Page & Responsive Polish
+   ========================================================================== */
+.skip-link {
+    position: absolute;
+    left: -9999px;
+    top: 0;
+    z-index: 2000;
+    background-color: var(--erp-navy);
+    color: #ffffff;
+    padding: 0.65rem 1.15rem;
+    font-weight: 600;
+    border-radius: 0 0 6px 0;
+    text-decoration: none;
+}
+
+.skip-link:focus {
+    left: 0;
+    outline: 3px solid var(--erp-yellow);
+    outline-offset: 2px;
+}
+
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+[tabindex]:focus-visible {
+    outline: 3px solid var(--erp-blue);
+    outline-offset: 2px;
+    box-shadow: none;
+}
+
+.tabular-nums {
+    font-variant-numeric: tabular-nums;
+}
+
+.landing-hero {
+    background-color: var(--erp-navy);
+    color: #ffffff;
+}
+
+.landing-hero-sub {
+    color: #e2e8f0;
+    max-width: 56ch;
+    font-size: 0.98rem;
+}
+
+.landing-stat-tile {
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.landing-subtext {
+    color: #4b5563;
+}
+
+.btn-touch {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.btn-touch-sm {
+    min-height: 38px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.catalog-controls {
+    width: 100%;
+    max-width: 460px;
+}
+
+.catalog-controls input[type="search"] {
+    flex: 1 1 210px;
+    min-height: 38px;
+}
+
+.catalog-controls select {
+    flex: 0 1 190px;
+    min-height: 38px;
+}
+
+@media (max-width: 767.98px) {
+    .btn-touch-sm {
+        min-height: 44px;
+        width: 100%;
+    }
+    .public-navbar .nav-item {
+        width: 100%;
+    }
+    .public-navbar .nav-link {
+        min-height: 44px;
+        display: flex;
+        align-items: center;
+    }
+    .catalog-controls {
+        max-width: 100%;
+    }
+    .catalog-controls input[type="search"],
+    .catalog-controls select {
+        flex: 1 1 100%;
+        min-height: 44px;
+    }
+}

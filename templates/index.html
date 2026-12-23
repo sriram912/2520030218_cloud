@@ -5,152 +5,228 @@
 
 {% set landing_body %}
 <!-- Hero Banner (AcademicCloud University ERP Branding) -->
-<div class="erp-card p-4 p-lg-5 mb-4 border-0" style="background-color: #292943; color: #ffffff;">
+<section class="erp-card p-4 p-lg-5 mb-4 border-0 landing-hero" aria-labelledby="hero-heading">
     <div class="row align-items-center g-4">
-        <div class="col-lg-8">
-            <span class="badge fw-semibold px-3 py-2 rounded-pill mb-3" style="background-color: rgba(19, 196, 232, 0.16); color: #13C4E8; border: 1px solid rgba(19, 196, 232, 0.3);">
-                <i class="bi bi-shield-lock-fill me-1"></i> AcademicCloud University ERP
+        <div class="col-lg-7">
+            <span class="badge fw-semibold px-3 py-2 rounded-pill mb-3 d-inline-flex align-items-center gap-1" style="background-color: rgba(19, 196, 232, 0.16); color: #7EE8FA; border: 1px solid rgba(19, 196, 232, 0.35);">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                AcademicCloud University ERP
             </span>
-            <h1 class="display-6 fw-bold text-white mb-2">Smart Academic Management. Connected Learning.</h1>
-            <p class="text-light opacity-75 mb-4">
-                Unified university academic ERP for real-time attendance tracking, internal marks analytics, assignment submissions, and automated faculty-student course matching.
+            <h1 id="hero-heading" class="display-6 fw-bold text-white mb-2">Smart Academic Management. Connected Learning.</h1>
+            <p class="landing-hero-sub mb-4">
+                One portal for live attendance, internal marks, assignment submissions, and automatic faculty–student course matching.
             </p>
-            <div class="d-flex flex-wrap gap-2">
+            <div class="d-flex flex-wrap align-items-center gap-3">
                 {% if current_user %}
-                    <a href="{% if current_user.role == 'Admin' %}/admin/dashboard{% elif current_user.role == 'Faculty' %}/faculty/dashboard{% else %}/student/dashboard{% endif %}" class="btn btn-primary fw-semibold px-4 py-2">
-                        <i class="bi bi-speedometer2 me-1"></i> Open {{ current_user.role }} Dashboard
+                    <a href="{% if current_user.role == 'Admin' %}/admin/dashboard{% elif current_user.role == 'Faculty' %}/faculty/dashboard{% else %}/student/dashboard{% endif %}" class="btn btn-primary fw-semibold px-4 btn-touch">
+                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="me-1" aria-hidden="true"><rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/></svg>
+                        Open {{ current_user.role }} Dashboard
                     </a>
-                    <a href="/profile" class="btn btn-outline-light fw-semibold px-4 py-2">
-                        <i class="bi bi-person-circle me-1"></i> My Profile
+                    <a href="/profile" class="text-white text-decoration-underline fw-semibold small py-2">
+                        My Profile
                     </a>
                 {% else %}
-                    <a href="/login" class="btn btn-light fw-semibold px-4 py-2" style="color: #292943;">
-                        <i class="bi bi-box-arrow-in-right me-1"></i> Portal Login
+                    <a href="/login" class="btn btn-light fw-semibold px-4 btn-touch" style="color: #292943;">
+                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="me-1" aria-hidden="true"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
+                        Enter Portal
                     </a>
-                    <a href="/register" class="btn btn-outline-light fw-semibold px-4 py-2">
-                        <i class="bi bi-person-plus me-1"></i> Student Registration
+                    <a href="#course-catalog" class="text-white text-decoration-underline fw-medium small py-2">
+                        Browse Course Catalog
                     </a>
                 {% endif %}
             </div>
         </div>
-        <div class="col-lg-4">
+        <div class="col-lg-5" aria-label="Live portal summary counts">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <span class="small fw-semibold text-uppercase" style="color: #cbd5e1; letter-spacing: 0.04em;">Live Active Counts</span>
+                <span class="badge rounded-pill" style="background: rgba(25, 135, 84, 0.25); color: #86efac; border: 1px solid rgba(134, 239, 172, 0.35); font-size: 0.68rem;">Active Demo Data</span>
+            </div>
             <div class="row g-2">
                 <div class="col-6">
-                    <div class="p-3 rounded-3" style="background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.1);">
-                        <div class="small fw-semibold" style="color: #13C4E8;">STUDENTS</div>
-                        <div class="fs-3 fw-bold text-white">{{ stats.students }}</div>
+                    <div class="p-3 rounded-3 landing-stat-tile">
+                        <div class="small fw-semibold" style="color: #7EE8FA;">STUDENTS</div>
+                        <div class="fs-3 fw-bold text-white tabular-nums">{{ stats.students }}</div>
                     </div>
                 </div>
                 <div class="col-6">
-                    <div class="p-3 rounded-3" style="background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.1);">
-                        <div class="small fw-semibold" style="color: #13C4E8;">FACULTY</div>
-                        <div class="fs-3 fw-bold text-white">{{ stats.faculty }}</div>
+                    <div class="p-3 rounded-3 landing-stat-tile">
+                        <div class="small fw-semibold" style="color: #7EE8FA;">FACULTY</div>
+                        <div class="fs-3 fw-bold text-white tabular-nums">{{ stats.faculty }}</div>
                     </div>
                 </div>
                 <div class="col-6">
-                    <div class="p-3 rounded-3" style="background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.1);">
-                        <div class="small fw-semibold" style="color: #13C4E8;">COURSES</div>
-                        <div class="fs-3 fw-bold text-white">{{ stats.courses }}</div>
+                    <div class="p-3 rounded-3 landing-stat-tile">
+                        <div class="small fw-semibold" style="color: #7EE8FA;">COURSES</div>
+                        <div class="fs-3 fw-bold text-white tabular-nums">{{ stats.courses }}</div>
                     </div>
                 </div>
                 <div class="col-6">
-                    <div class="p-3 rounded-3" style="background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.1);">
-                        <div class="small fw-semibold" style="color: #FFC107;">ASSIGNMENTS</div>
-                        <div class="fs-3 fw-bold text-white">{{ stats.assignments }}</div>
+                    <div class="p-3 rounded-3 landing-stat-tile">
+                        <div class="small fw-semibold" style="color: #FCD34D;">ASSIGNMENTS</div>
+                        <div class="fs-3 fw-bold text-white tabular-nums">{{ stats.assignments }}</div>
                     </div>
                 </div>
             </div>
         </div>
     </div>
-</div>
+</section>
 
-<!-- Role Portals Grid (Matches Reference Icon Cards Style) -->
-<div class="row g-4 mb-4">
-    <div class="col-md-4">
-        <div class="erp-card erp-card-hover p-4 h-100 d-flex flex-column text-center">
-            <div class="hero-stat-icon circle-cyan mb-3"><i class="bi bi-mortarboard-fill"></i></div>
-            <h5 class="fw-bold mb-1">Student Portal</h5>
-            <small class="text-muted mb-2">Self-Registration &amp; Academics</small>
-            <p class="text-muted small mb-3">
-                Register directly with course enrollment, view your matched faculty, monitor 75% attendance alerts, review marks, and submit coursework.
-            </p>
-            <div class="mt-auto d-flex gap-2">
-                <a href="/register" class="btn btn-outline-primary btn-sm flex-fill fw-semibold">Register</a>
-                <a href="/login?role=Student" class="btn btn-primary btn-sm flex-fill fw-semibold">Student Login</a>
+<!-- Role Portals Grid -->
+<section class="mb-4" aria-labelledby="portals-heading">
+    <h2 id="portals-heading" class="visually-hidden">AcademicCloud Role Portals</h2>
+    <div class="row g-4">
+        <div class="col-md-4">
+            <div class="erp-card erp-card-hover p-4 h-100 d-flex flex-column text-center">
+                <div class="hero-stat-icon circle-cyan mb-3" aria-hidden="true">
+                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
+                </div>
+                <h3 class="h5 fw-bold mb-1">Student Portal</h3>
+                <p class="landing-subtext fw-medium small mb-2">Self-Registration &amp; Academics</p>
+                <p class="landing-subtext small mb-4">
+                    Enroll directly in courses, view your matched faculty, track
+                    <span class="border-bottom border-secondary-subtle" style="cursor: help;" tabindex="0" data-bs-toggle="tooltip" title="Students below 75% overall or subject attendance receive an automatic warning badge.">75% attendance alerts</span>,
+                    review marks, and upload coursework.
+                </p>
+                <div class="mt-auto d-flex flex-column flex-sm-row gap-2">
+                    <a href="/register" class="btn btn-outline-primary flex-fill fw-semibold btn-touch">Register</a>
+                    <a href="/login?role=Student" class="btn btn-primary flex-fill fw-semibold btn-touch">Student Login</a>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="erp-card erp-card-hover p-4 h-100 d-flex flex-column text-center">
+                <div class="hero-stat-icon circle-blue mb-3" aria-hidden="true">
+                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                </div>
+                <h3 class="h5 fw-bold mb-1">Faculty Portal</h3>
+                <p class="landing-subtext fw-medium small mb-2">Assigned Course Management</p>
+                <p class="landing-subtext small mb-4">
+                    Manage assigned subjects, record daily attendance with bulk controls, enter internal assessment scores, and review student submissions.
+                </p>
+                <div class="mt-auto">
+                    <a href="/login?role=Faculty" class="btn btn-outline-primary w-100 fw-semibold btn-touch">Faculty Login</a>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="erp-card erp-card-hover p-4 h-100 d-flex flex-column text-center">
+                <div class="hero-stat-icon circle-green mb-3" aria-hidden="true">
+                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+                </div>
+                <h3 class="h5 fw-bold mb-1">Admin Console</h3>
+                <p class="landing-subtext fw-medium small mb-2">Allocations &amp; Governance</p>
+                <p class="landing-subtext small mb-4">
+                    Provision faculty accounts, create university courses, assign faculty to courses, review enrollments, and manage account security.
+                </p>
+                <div class="mt-auto">
+                    <a href="/login?role=Admin" class="btn btn-erp-navy w-100 btn-touch">Admin Login</a>
+                </div>
             </div>
         </div>
     </div>
-
-    <div class="col-md-4">
-        <div class="erp-card erp-card-hover p-4 h-100 d-flex flex-column text-center">
-            <div class="hero-stat-icon circle-blue mb-3"><i class="bi bi-person-badge-fill"></i></div>
-            <h5 class="fw-bold mb-1">Faculty Portal</h5>
-            <small class="text-muted mb-2">Assigned Course Management</small>
-            <p class="text-muted small mb-3">
-                Manage assigned subjects, record daily attendance with bulk controls, enter internal assessment scores, and review student submissions.
-            </p>
-            <div class="mt-auto">
-                <a href="/login?role=Faculty" class="btn btn-outline-primary btn-sm w-100 fw-semibold">Faculty Login</a>
-            </div>
-        </div>
-    </div>
-
-    <div class="col-md-4">
-        <div class="erp-card erp-card-hover p-4 h-100 d-flex flex-column text-center">
-            <div class="hero-stat-icon circle-green mb-3"><i class="bi bi-shield-lock-fill"></i></div>
-            <h5 class="fw-bold mb-1">Admin Console</h5>
-            <small class="text-muted mb-2">Allocations &amp; Governance</small>
-            <p class="text-muted small mb-3">
-                Provision faculty accounts, create university courses, assign faculty to courses, review enrollments, and manage account security.
-            </p>
-            <div class="mt-auto">
-                <a href="/login?role=Admin" class="btn btn-erp-navy btn-sm w-100">Admin Login</a>
-            </div>
-        </div>
-    </div>
-</div>
+</section>
 
 <!-- Live Academic Course Catalog -->
-<div class="erp-card p-4">
-    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+<section id="course-catalog" class="erp-card p-4" aria-labelledby="catalog-heading">
+    <div class="d-flex justify-content-between align-items-start flex-wrap gap-3 mb-3">
         <div>
-            <h5 class="fw-bold mb-0"><i class="bi bi-book-half text-primary me-2"></i>Active University Course Catalog</h5>
-            <small class="text-muted">Students are matched automatically to assigned faculty upon enrollment</small>
+            <h2 id="catalog-heading" class="h5 fw-bold mb-1 d-flex align-items-center gap-2">
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#1769E8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+                Active University Course Catalog
+            </h2>
+            <p id="catalogNote" class="landing-subtext small mb-0">
+                Students are matched automatically to assigned faculty upon enrollment.
+                <a href="/register" class="fw-semibold text-primary text-decoration-underline">Enroll During Registration</a>
+            </p>
         </div>
-        <a href="/register" class="btn btn-sm btn-outline-primary fw-semibold">Enroll During Registration</a>
+
+        <!-- Client-side Search & Department Filter -->
+        <div class="d-flex flex-wrap gap-2 catalog-controls">
+            <label for="catalogSearch" class="visually-hidden">Search courses</label>
+            <input type="search" id="catalogSearch" class="form-control form-control-sm" placeholder="Search code, title, or faculty..." oninput="filterCourseCatalog()">
+            <label for="catalogDeptFilter" class="visually-hidden">Filter by department</label>
+            <select id="catalogDeptFilter" class="form-select form-select-sm" onchange="filterCourseCatalog()">
+                <option value="">All Departments</option>
+                {% set seen_depts = [] %}
+                {% for c in courses %}
+                    {% if c.assigned_faculty and c.assigned_faculty.department and c.assigned_faculty.department not in seen_depts %}
+                        {% set _ = seen_depts.append(c.assigned_faculty.department) %}
+                        <option value="{{ c.assigned_faculty.department|lower }}">{{ c.assigned_faculty.department }}</option>
+                    {% endif %}
+                {% endfor %}
+            </select>
+        </div>
     </div>
-    <div class="table-responsive">
-        <table class="table erp-table mb-0">
+
+    <div class="table-responsive" style="overflow-x: auto;">
+        <table class="table erp-table align-middle mb-0" aria-describedby="catalogNote" id="catalogTable">
+            <caption class="visually-hidden">Active university courses with assigned faculty and department</caption>
             <thead>
                 <tr>
-                    <th>Course Code</th>
-                    <th>Course Title</th>
-                    <th>Assigned Faculty</th>
-                    <th>Department</th>
+                    <th scope="col">Course Code</th>
+                    <th scope="col">Course Title</th>
+                    <th scope="col">Assigned Faculty</th>
+                    <th scope="col">Department</th>
                 </tr>
             </thead>
             <tbody>
                 {% for c in courses %}
-                <tr>
+                <tr data-search="{{ (c.course_code ~ ' ' ~ c.course_name ~ ' ' ~ (c.assigned_faculty.user.name if c.assigned_faculty and c.assigned_faculty.user else '') ~ ' ' ~ (c.assigned_faculty.department if c.assigned_faculty else ''))|lower }}"
+                    data-dept="{{ (c.assigned_faculty.department if c.assigned_faculty and c.assigned_faculty.department else '')|lower }}">
                     <td><span class="code-pill">{{ c.course_code }}</span></td>
                     <td class="fw-semibold">{{ c.course_name }}</td>
                     <td>
                         {% if c.assigned_faculty and c.assigned_faculty.user %}
                             <span class="fw-medium">{{ c.assigned_faculty.user.name }}</span>
                         {% else %}
-                            <span class="badge bg-warning-subtle text-warning">Faculty assignment pending</span>
+                            <span class="badge bg-warning-subtle text-dark border border-warning-subtle">Faculty assignment pending</span>
                         {% endif %}
                     </td>
-                    <td class="text-muted small">
+                    <td class="landing-subtext small">
                         {{ c.assigned_faculty.department if c.assigned_faculty else '-' }}
                     </td>
                 </tr>
                 {% endfor %}
+                <tr id="catalogNoMatch" class="d-none">
+                    <td colspan="4" class="text-center py-4 landing-subtext small">No courses match your current search or department filter.</td>
+                </tr>
             </tbody>
         </table>
     </div>
-</div>
+</section>
 {% endset %}
 
 {% block content %}{{ landing_body }}{% endblock %}
 {% block public_content %}{{ landing_body }}{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    function filterCourseCatalog() {
+        const q = (document.getElementById('catalogSearch')?.value || '').trim().toLowerCase();
+        const dept = (document.getElementById('catalogDeptFilter')?.value || '').trim().toLowerCase();
+        const rows = document.querySelectorAll('#catalogTable tbody tr[data-search]');
+        let visible = 0;
+
+        rows.forEach(row => {
+            const text = row.getAttribute('data-search') || '';
+            const rowDept = row.getAttribute('data-dept') || '';
+            const matches = (!q || text.includes(q)) && (!dept || rowDept === dept);
+            row.classList.toggle('d-none', !matches);
+            if (matches) visible += 1;
+        });
+
+        const emptyRow = document.getElementById('catalogNoMatch');
+        if (emptyRow) emptyRow.classList.toggle('d-none', visible > 0);
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        if (window.bootstrap && bootstrap.Tooltip) {
+            document.querySelectorAll('[data-bs-toggle="tooltip"]').forEach(el => {
+                new bootstrap.Tooltip(el);
+            });
+        }
+    });
+</script>
+{% endblock %}
