@@ -304,6 +304,62 @@
             <footer class="erp-footer mt-auto">
                 <span>&copy; 2026 AcademicCloud &bull; Smart Academic Management. Connected Learning.</span>
             </footer>
+
+            <!-- Mobile Bottom Navigation Bar (Inspired by Reference Image 2, < 992px only) -->
+            <nav class="mobile-bottom-nav d-lg-none" aria-label="Mobile quick navigation">
+                {% if current_user.role == 'Student' %}
+                    <a href="/student/dashboard" class="mobile-bnav-item {% if request.path == '/student/dashboard' %}active{% endif %}">
+                        <i class="bi bi-house-door-fill" aria-hidden="true"></i>
+                        <span>Home</span>
+                    </a>
+                    <a href="/student/attendance" class="mobile-bnav-item {% if request.path == '/student/attendance' %}active{% endif %}">
+                        <i class="bi bi-calendar2-check-fill" aria-hidden="true"></i>
+                        <span>Attendance</span>
+                    </a>
+                    <a href="/student/assignments" class="mobile-bnav-item {% if request.path == '/student/assignments' %}active{% endif %}">
+                        <i class="bi bi-cloud-arrow-up-fill" aria-hidden="true"></i>
+                        <span>Tasks</span>
+                    </a>
+                    <a href="/student/profile" class="mobile-bnav-item {% if request.path in ['/profile', '/student/profile'] %}active{% endif %}">
+                        <i class="bi bi-person-circle" aria-hidden="true"></i>
+                        <span>Profile</span>
+                    </a>
+                {% elif current_user.role == 'Faculty' %}
+                    <a href="/faculty/dashboard" class="mobile-bnav-item {% if request.path == '/faculty/dashboard' %}active{% endif %}">
+                        <i class="bi bi-house-door-fill" aria-hidden="true"></i>
+                        <span>Home</span>
+                    </a>
+                    <a href="/faculty/attendance" class="mobile-bnav-item {% if request.path == '/faculty/attendance' %}active{% endif %}">
+                        <i class="bi bi-calendar2-check-fill" aria-hidden="true"></i>
+                        <span>Attend</span>
+                    </a>
+                    <a href="/faculty/marks" class="mobile-bnav-item {% if request.path == '/faculty/marks' %}active{% endif %}">
+                        <i class="bi bi-pencil-square" aria-hidden="true"></i>
+                        <span>Marks</span>
+                    </a>
+                    <a href="/faculty/assignments" class="mobile-bnav-item {% if request.path == '/faculty/assignments' %}active{% endif %}">
+                        <i class="bi bi-folder-check" aria-hidden="true"></i>
+                        <span>Work</span>
+                    </a>
+                {% else %}
+                    <a href="/admin/dashboard" class="mobile-bnav-item {% if request.path == '/admin/dashboard' %}active{% endif %}">
+                        <i class="bi bi-house-door-fill" aria-hidden="true"></i>
+                        <span>Home</span>
+                    </a>
+                    <a href="/faculty/attendance" class="mobile-bnav-item {% if request.path == '/faculty/attendance' %}active{% endif %}">
+                        <i class="bi bi-calendar2-check-fill" aria-hidden="true"></i>
+                        <span>Attend</span>
+                    </a>
+                    <a href="/faculty/marks" class="mobile-bnav-item {% if request.path == '/faculty/marks' %}active{% endif %}">
+                        <i class="bi bi-bar-chart-fill" aria-hidden="true"></i>
+                        <span>Marks</span>
+                    </a>
+                    <a href="/profile" class="mobile-bnav-item {% if request.path == '/profile' %}active{% endif %}">
+                        <i class="bi bi-person-circle" aria-hidden="true"></i>
+                        <span>Profile</span>
+                    </a>
+                {% endif %}
+            </nav>
         </div>
     </div>
 {% else %}

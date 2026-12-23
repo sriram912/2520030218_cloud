@@ -195,16 +195,16 @@
                 {% for c in courses %}
                 <tr data-search="{{ (c.course_code ~ ' ' ~ c.course_name ~ ' ' ~ (c.assigned_faculty.user.name if c.assigned_faculty and c.assigned_faculty.user else '') ~ ' ' ~ (c.assigned_faculty.department if c.assigned_faculty else ''))|lower }}"
                     data-dept="{{ (c.assigned_faculty.department if c.assigned_faculty and c.assigned_faculty.department else '')|lower }}">
-                    <td><span class="date-chip-box d-inline-block px-2 py-1 small">{{ c.course_code }}</span></td>
-                    <td class="fw-semibold" style="color: #1E293B;">{{ c.course_name }}</td>
-                    <td>
+                    <td data-label="Course Code"><span class="date-chip-box d-inline-block px-2 py-1 small">{{ c.course_code }}</span></td>
+                    <td data-label="Course Title" class="fw-semibold" style="color: #1E293B;">{{ c.course_name }}</td>
+                    <td data-label="Assigned Faculty">
                         {% if c.assigned_faculty and c.assigned_faculty.user %}
                             <span class="fw-medium">{{ c.assigned_faculty.user.name }}</span>
                         {% else %}
                             <span class="badge bg-warning-subtle text-dark border border-warning-subtle">Faculty assignment pending</span>
                         {% endif %}
                     </td>
-                    <td class="landing-subtext small">
+                    <td data-label="Department" class="landing-subtext small">
                         {{ c.assigned_faculty.department if c.assigned_faculty else '-' }}
                     </td>
                 </tr>

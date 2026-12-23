@@ -1179,3 +1179,156 @@ body {
     background: #ECFDF5;
     color: #059669;
 }
+
+/* ==========================================================================
+   Mobile-First App Experience (Bottom Navigation + Stacked Cards + Touch)
+   ========================================================================== */
+.table-responsive {
+    -webkit-overflow-scrolling: touch;
+}
+
+.mobile-bottom-nav {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 1030;
+    display: flex;
+    justify-content: space-around;
+    align-items: center;
+    background: rgba(255, 255, 255, 0.96);
+    backdrop-filter: blur(12px);
+    border-top: 1px solid #E5E7EB;
+    padding: 0.45rem 0.25rem calc(0.45rem + env(safe-area-inset-bottom));
+    box-shadow: 0 -6px 20px rgba(30, 27, 75, 0.08);
+}
+
+.mobile-bnav-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.15rem;
+    flex: 1;
+    min-height: 44px;
+    text-decoration: none;
+    color: #64748B;
+    font-size: 0.7rem;
+    font-weight: 600;
+    border-radius: 12px;
+    transition: color 0.15s ease, background-color 0.15s ease;
+}
+
+.mobile-bnav-item i {
+    font-size: 1.15rem;
+    line-height: 1;
+}
+
+.mobile-bnav-item.active {
+    color: #4F46E5;
+    background-color: #EEF2FF;
+}
+
+@media (max-width: 991.98px) {
+    .erp-main {
+        padding-bottom: calc(68px + env(safe-area-inset-bottom));
+    }
+    .erp-footer {
+        padding-bottom: 1rem;
+    }
+}
+
+@media (max-width: 767.98px) {
+    .indigo-hero {
+        border-radius: 20px;
+        padding: 1.35rem 1.15rem;
+    }
+    .indigo-hero h1.display-6 {
+        font-size: 1.55rem;
+        line-height: 1.25;
+    }
+    .indigo-hero-pill-search {
+        padding: 0.28rem 0.4rem 0.28rem 0.9rem;
+    }
+    .pastel-tile {
+        border-radius: 16px;
+        padding: 0.95rem 0.95rem;
+        min-height: 112px;
+    }
+    .pastel-icon-circle {
+        width: 38px;
+        height: 38px;
+    }
+    .pastel-tile-value {
+        font-size: 1.15rem;
+    }
+    .auth-sage-shell {
+        padding: 0.85rem 0.75rem 1.5rem;
+        justify-content: flex-start;
+    }
+    .auth-sage-frame {
+        border-radius: 24px;
+    }
+    .auth-sage-top {
+        padding: 1.35rem 1.25rem 2.35rem;
+    }
+    .auth-sage-sheet {
+        border-radius: 24px 24px 0 0;
+        padding: 1.35rem 1.15rem 1.5rem;
+    }
+    /* Prevent iOS Safari zoom on input focus */
+    input.form-control,
+    select.form-select,
+    textarea.form-control,
+    .auth-sage-input-wrap .form-control,
+    .indigo-hero-pill-search input {
+        font-size: 16px;
+    }
+}
+
+/* Stack Course Catalog Table into Clean Mobile Cards (< 640px) */
+@media (max-width: 639.98px) {
+    #catalogTable thead {
+        display: none;
+    }
+    #catalogTable,
+    #catalogTable tbody,
+    #catalogTable tr,
+    #catalogTable td {
+        display: block;
+        width: 100%;
+    }
+    #catalogTable tbody tr[data-search] {
+        background: #F8FAFC;
+        border: 1px solid #E2E8F0;
+        border-radius: 16px;
+        padding: 0.85rem 1rem;
+        margin-bottom: 0.75rem;
+    }
+    #catalogTable tbody td {
+        border: 0 !important;
+        padding: 0.22rem 0 !important;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 0.75rem;
+        text-align: right;
+    }
+    #catalogTable tbody td::before {
+        content: attr(data-label);
+        font-size: 0.72rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        color: #64748B;
+        letter-spacing: 0.03em;
+        text-align: left;
+        flex-shrink: 0;
+    }
+    #catalogNoMatch td {
+        display: block;
+        text-align: center;
+    }
+    #catalogNoMatch td::before {
+        content: none;
+    }
+}
