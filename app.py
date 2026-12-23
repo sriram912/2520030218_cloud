@@ -1,12 +1,13 @@
 import os
 import io
 import re
+import csv
 import hmac
 import time
 import secrets
 import mimetypes
 from collections import defaultdict, deque
-from datetime import datetime, timezone
+from datetime import datetime, timezone, date, timedelta
 from functools import wraps
 from urllib.parse import urlparse
 
@@ -14,7 +15,7 @@ import click
 from werkzeug.utils import secure_filename
 from werkzeug.middleware.proxy_fix import ProxyFix
 from flask import (
-    Flask, jsonify, render_template, request, send_file,
+    Flask, jsonify, render_template, request, send_file, Response,
     abort, session, redirect, url_for, flash, current_app
 )
 from sqlalchemy import text
@@ -24,7 +25,8 @@ from config import Config
 from models import (
     db, User, Student, Faculty, Course,
     Enrollment, AttendanceSession, AttendanceRecord,
-    Assessment, Mark, Assignment, Submission
+    Assessment, Mark, Assignment, Submission,
+    Announcement, LeaveRequest, SubmissionFeedback, AttendanceToken
 )
 
 # Base upload directories
@@ -1088,6 +1090,562 @@ def create_app(config_class=Config):
             "total_classes_per_week": len(entries),
             "entries": entries,
         })
+
+    # ==========================================================================
+    # EXTENDED ERP FEATURES: FACULTY TIMETABLE, GRADE CARD, NOTICES,
+    # LEAVE REQUESTS, SUBMISSION FEEDBACK, CSV EXPORTS, QR ATTENDANCE, CALENDAR
+    # ==========================================================================
+    @app.route('/faculty/timetable', methods=['GET'])
+    @role_required('Faculty', 'Admin')
+    def faculty_timetable_page():
+        return render_template('faculty_timetable.html')
+
+    @app.route('/api/faculty/timetable', methods=['GET'])
+    @role_required('Faculty', 'Admin')
+    def get_faculty_timetable_data():
+        user = get_current_user()
+        if user.role == 'Faculty':
+            fac = user.faculty_profile
+        else:
+            req_fid = request.args.get('faculty_id', type=int)
+            fac = db.session.get(Faculty, req_fid) if req_fid else Faculty.query.first()
+        if not fac:
+            return jsonify({"status": "error", "message": "Faculty profile not found."}), 404
+        courses = Course.query.filter_by(faculty_id=fac.faculty_id).order_by(Course.course_code).all()
+        entries = _build_student_timetable(courses)
+        return jsonify({
+            "status": "success",
+            "faculty": {
+                "faculty_id": fac.faculty_id,
+                "name": fac.user.name if fac.user else user.name,
+                "department": fac.department,
+                "email": fac.user.email if fac.user else user.email,
+            },
+            "days": TIMETABLE_DAYS,
+            "slots": TIMETABLE_SLOTS,
+            "total_courses": len(courses),
+            "total_classes_per_week": len(entries),
+            "entries": entries,
+        })
+
+    def _grade_point_from_pct(pct):
+        if pct >= 90:
+            return 'O', 10.0
+        if pct >= 80:
+            return 'A+', 9.0
+        if pct >= 70:
+            return 'A', 8.0
+        if pct >= 60:
+            return 'B+', 7.0
+        if pct >= 50:
+            return 'B', 6.0
+        if pct >= 40:
+            return 'C', 5.0
+        return 'F', 0.0
+
+    @app.route('/student/gradecard', methods=['GET'])
+    @role_required('Student', 'Admin')
+    def student_gradecard_page():
+        return render_template('student_gradecard.html')
+
+    @app.route('/api/student/gradecard', methods=['GET'])
+    @role_required('Student', 'Admin')
+    def get_student_gradecard_data():
+        user = get_current_user()
+        if user.role == 'Student':
+            student = user.student_profile
+        else:
+            req_sid = request.args.get('student_id', type=int)
+            student = db.session.get(Student, req_sid) if req_sid else Student.query.first()
+        if not student:
+            return jsonify({"status": "error", "message": "Student profile not found."}), 404
+
+        enrollments = Enrollment.query.filter_by(student_id=student.student_id).all()
+        course_rows = []
+        total_credits = 0
+        weighted_points = 0.0
+
+        for enr in enrollments:
+            c = enr.course
+            if not c:
+                continue
+            credits = 4 if (c.course_code or '').upper().startswith('CS4') or (c.course_code or '').upper().startswith('IT4') else 3
+            assessments = Assessment.query.filter_by(course_id=c.course_id).all()
+            obtained_total = 0.0
+            max_total = 0.0
+            for a in assessments:
+                mk = Mark.query.filter_by(assessment_id=a.assessment_id, student_id=student.student_id).first()
+                if mk:
+                    obtained_total += float(mk.obtained_marks)
+                    max_total += float(a.maximum_marks)
+            pct = round((obtained_total / max_total) * 100, 2) if max_total > 0 else None
+            if pct is not None:
+                letter, gp = _grade_point_from_pct(pct)
+                total_credits += credits
+                weighted_points += gp * credits
+            else:
+                letter, gp = 'Pending', None
+            course_rows.append({
+                "course_code": c.course_code,
+                "course_name": c.course_name,
+                "credits": credits,
+                "obtained": round(obtained_total, 2),
+                "maximum": round(max_total, 2),
+                "percentage": pct,
+                "grade": letter,
+                "grade_point": gp,
+                "faculty_name": c.assigned_faculty.user.name if c.assigned_faculty and c.assigned_faculty.user else 'Pending',
+            })
+
+        cgpa = round(weighted_points / total_credits, 2) if total_credits > 0 else 0.0
+        return jsonify({
+            "status": "success",
+            "student": {
+                "student_id": student.student_id,
+                "name": student.user.name if student.user else user.name,
+                "roll_number": student.roll_number,
+                "department": student.department,
+                "program": student.course,
+                "year_of_study": student.year_of_study,
+                "section": student.section,
+            },
+            "sgpa": cgpa,
+            "cgpa": cgpa,
+            "total_credits_graded": total_credits,
+            "courses": sorted(course_rows, key=lambda r: r['course_code']),
+        })
+
+    @app.route('/announcements', methods=['GET'])
+    @login_required
+    def announcements_page():
+        return render_template('announcements.html')
+
+    @app.route('/api/announcements', methods=['GET'])
+    @login_required
+    def list_announcements():
+        user = get_current_user()
+        query = Announcement.query
+        if user.role == 'Student' and user.student_profile:
+            cids = [e.course_id for e in Enrollment.query.filter_by(student_id=user.student_profile.student_id).all()]
+            if cids:
+                query = query.filter((Announcement.course_id.is_(None)) | (Announcement.course_id.in_(cids)))
+            else:
+                query = query.filter(Announcement.course_id.is_(None))
+        elif user.role == 'Faculty' and user.faculty_profile:
+            cids = [c.course_id for c in Course.query.filter_by(faculty_id=user.faculty_profile.faculty_id).all()]
+            if cids:
+                query = query.filter((Announcement.course_id.is_(None)) | (Announcement.course_id.in_(cids)))
+            else:
+                query = query.filter(Announcement.course_id.is_(None))
+
+        items = query.order_by(Announcement.created_at.desc()).limit(50).all()
+        if user.role == 'Admin':
+            available_courses = Course.query.order_by(Course.course_code).all()
+        elif user.role == 'Faculty' and user.faculty_profile:
+            available_courses = Course.query.filter_by(faculty_id=user.faculty_profile.faculty_id).order_by(Course.course_code).all()
+        else:
+            available_courses = []
+
+        return jsonify({
+            "status": "success",
+            "announcements": [
+                {
+                    "announcement_id": a.announcement_id,
+                    "title": a.title,
+                    "body": a.body,
+                    "category": a.category,
+                    "course_id": a.course_id,
+                    "course_code": a.course.course_code if a.course else "ALL",
+                    "posted_by": a.posted_by.name if a.posted_by else "University",
+                    "posted_by_role": a.posted_by.role if a.posted_by else "",
+                    "can_delete": user.role == 'Admin' or a.posted_by_user_id == user.user_id,
+                    "created_at": a.created_at.strftime('%d %b %Y, %I:%M %p') if a.created_at else '',
+                }
+                for a in items
+            ],
+            "available_courses": [
+                {"course_id": c.course_id, "course_code": c.course_code, "course_name": c.course_name}
+                for c in available_courses
+            ],
+        })
+
+    @app.route('/api/announcements', methods=['POST'])
+    @role_required('Admin', 'Faculty')
+    def create_announcement():
+        user = get_current_user()
+        data = request.get_json(silent=True) or request.form or {}
+        title = (data.get('title') or '').strip()
+        body = (data.get('body') or '').strip()
+        category = (data.get('category') or 'Notice').strip()
+        if category not in ('Notice', 'Exam', 'Holiday', 'Urgent'):
+            category = 'Notice'
+        course_id_raw = data.get('course_id')
+        course_id = int(course_id_raw) if str(course_id_raw or '').strip().isdigit() else None
+
+        if not title or not body:
+            return jsonify({"status": "error", "message": "Title and message are required."}), 400
+        if course_id is not None:
+            course_obj = db.session.get(Course, course_id)
+            if not course_obj:
+                return jsonify({"status": "error", "message": "Course not found."}), 404
+            if user.role == 'Faculty' and (not user.faculty_profile or course_obj.faculty_id != user.faculty_profile.faculty_id):
+                return jsonify({"status": "error", "message": "You can only post notices for your assigned courses."}), 403
+        elif user.role == 'Faculty':
+            # Faculty notices must target a course they teach unless Admin
+            assigned = Course.query.filter_by(faculty_id=user.faculty_profile.faculty_id).first() if user.faculty_profile else None
+            if assigned:
+                course_id = assigned.course_id
+
+        ann = Announcement(
+            title=title[:150],
+            body=body,
+            category=category,
+            course_id=course_id,
+            posted_by_user_id=user.user_id,
+        )
+        db.session.add(ann)
+        db.session.commit()
+        return jsonify({"status": "success", "announcement_id": ann.announcement_id, "message": "Announcement published."}), 201
+
+    @app.route('/api/announcements/<int:announcement_id>', methods=['DELETE'])
+    @role_required('Admin', 'Faculty')
+    def delete_announcement(announcement_id):
+        user = get_current_user()
+        ann = db.session.get(Announcement, announcement_id)
+        if not ann:
+            return jsonify({"status": "error", "message": "Announcement not found."}), 404
+        if user.role != 'Admin' and ann.posted_by_user_id != user.user_id:
+            return jsonify({"status": "error", "message": "You can only delete your own announcements."}), 403
+        db.session.delete(ann)
+        db.session.commit()
+        return jsonify({"status": "success", "message": "Announcement removed."})
+
+    # --- Assignment Submission Grading & Feedback ---
+    @app.route('/api/submissions/<int:submission_id>/feedback', methods=['GET', 'POST'])
+    @login_required
+    def submission_feedback_endpoint(submission_id):
+        user = get_current_user()
+        sub = db.session.get(Submission, submission_id)
+        if not sub:
+            return jsonify({"status": "error", "message": "Submission not found."}), 404
+        assignment = sub.assignment
+        course = assignment.course if assignment else None
+
+        if request.method == 'GET':
+            if user.role == 'Student' and (not user.student_profile or sub.student_id != user.student_profile.student_id):
+                return jsonify({"status": "error", "message": "Forbidden"}), 403
+            if user.role == 'Faculty' and (not user.faculty_profile or not course or course.faculty_id != user.faculty_profile.faculty_id):
+                return jsonify({"status": "error", "message": "Forbidden"}), 403
+            fb = SubmissionFeedback.query.filter_by(submission_id=submission_id).first()
+            return jsonify({
+                "status": "success",
+                "feedback": None if not fb else {
+                    "score": float(fb.score) if fb.score is not None else None,
+                    "max_score": float(fb.max_score),
+                    "feedback_text": fb.feedback_text or '',
+                    "graded_by": fb.graded_by.name if fb.graded_by else '',
+                    "graded_at": fb.graded_at.strftime('%d %b %Y, %I:%M %p') if fb.graded_at else '',
+                }
+            })
+
+        # POST: Faculty or Admin only
+        if user.role not in ('Faculty', 'Admin'):
+            return jsonify({"status": "error", "message": "Only faculty or admin can grade submissions."}), 403
+        if user.role == 'Faculty' and (not user.faculty_profile or not course or course.faculty_id != user.faculty_profile.faculty_id):
+            return jsonify({"status": "error", "message": "You can only grade submissions for your assigned courses."}), 403
+
+        data = request.get_json(silent=True) or request.form or {}
+        feedback_text = (data.get('feedback_text') or '').strip()
+        try:
+            max_score = float(data.get('max_score', 100))
+            score_raw = data.get('score')
+            score = float(score_raw) if score_raw not in (None, '') else None
+        except (TypeError, ValueError):
+            return jsonify({"status": "error", "message": "Score and max score must be numeric."}), 400
+        if max_score <= 0 or (score is not None and (score < 0 or score > max_score)):
+            return jsonify({"status": "error", "message": f"Score must be between 0 and {max_score}."}), 400
+
+        fb = SubmissionFeedback.query.filter_by(submission_id=submission_id).first()
+        if not fb:
+            fb = SubmissionFeedback(submission_id=submission_id)
+            db.session.add(fb)
+        fb.score = score
+        fb.max_score = max_score
+        fb.feedback_text = feedback_text
+        fb.graded_by_user_id = user.user_id
+        fb.graded_at = datetime.utcnow()
+        sub.status = 'Graded'
+        db.session.commit()
+        return jsonify({"status": "success", "message": "Submission graded and feedback saved."})
+
+    # --- Leave / Medical Excuse Requests ---
+    @app.route('/leave-requests', methods=['GET'])
+    @login_required
+    def leave_requests_page():
+        return render_template('leave_requests.html')
+
+    @app.route('/api/leave-requests', methods=['GET'])
+    @login_required
+    def list_leave_requests():
+        user = get_current_user()
+        if user.role == 'Student' and user.student_profile:
+            reqs = LeaveRequest.query.filter_by(student_id=user.student_profile.student_id).order_by(LeaveRequest.created_at.desc()).all()
+            courses = [e.course for e in Enrollment.query.filter_by(student_id=user.student_profile.student_id).all() if e.course]
+        elif user.role == 'Faculty' and user.faculty_profile:
+            cids = [c.course_id for c in Course.query.filter_by(faculty_id=user.faculty_profile.faculty_id).all()]
+            reqs = LeaveRequest.query.filter(LeaveRequest.course_id.in_(cids)).order_by(LeaveRequest.created_at.desc()).all() if cids else []
+            courses = []
+        else:
+            reqs = LeaveRequest.query.order_by(LeaveRequest.created_at.desc()).all()
+            courses = Course.query.order_by(Course.course_code).all()
+
+        return jsonify({
+            "status": "success",
+            "requests": [
+                {
+                    "request_id": r.request_id,
+                    "student_name": r.student.user.name if r.student and r.student.user else 'Student',
+                    "roll_number": r.student.roll_number if r.student else '',
+                    "course_code": r.course.course_code if r.course else '',
+                    "course_name": r.course.course_name if r.course else '',
+                    "leave_date": r.leave_date.isoformat() if r.leave_date else '',
+                    "reason": r.reason,
+                    "status": r.status,
+                    "review_note": r.review_note or '',
+                    "reviewed_by": r.reviewed_by.name if r.reviewed_by else '',
+                }
+                for r in reqs
+            ],
+            "available_courses": [
+                {"course_id": c.course_id, "course_code": c.course_code, "course_name": c.course_name}
+                for c in courses
+            ],
+        })
+
+    @app.route('/api/leave-requests', methods=['POST'])
+    @role_required('Student')
+    def submit_leave_request():
+        user = get_current_user()
+        student = user.student_profile
+        if not student:
+            return jsonify({"status": "error", "message": "Student profile not found."}), 404
+        data = request.get_json(silent=True) or request.form or {}
+        try:
+            course_id = int(data.get('course_id', 0))
+            leave_date = date.fromisoformat((data.get('leave_date') or '').strip())
+        except (TypeError, ValueError):
+            return jsonify({"status": "error", "message": "Valid course and leave date (YYYY-MM-DD) are required."}), 400
+        reason = (data.get('reason') or '').strip()
+        if not reason:
+            return jsonify({"status": "error", "message": "Please provide a reason for your leave request."}), 400
+        if not Enrollment.query.filter_by(student_id=student.student_id, course_id=course_id).first():
+            return jsonify({"status": "error", "message": "You are not enrolled in this course."}), 403
+
+        lr = LeaveRequest(student_id=student.student_id, course_id=course_id, leave_date=leave_date, reason=reason, status='Pending')
+        db.session.add(lr)
+        db.session.commit()
+        return jsonify({"status": "success", "request_id": lr.request_id, "message": "Leave request submitted."}), 201
+
+    @app.route('/api/leave-requests/<int:request_id>/review', methods=['POST'])
+    @role_required('Faculty', 'Admin')
+    def review_leave_request(request_id):
+        user = get_current_user()
+        lr = db.session.get(LeaveRequest, request_id)
+        if not lr:
+            return jsonify({"status": "error", "message": "Leave request not found."}), 404
+        if user.role == 'Faculty' and (not user.faculty_profile or not lr.course or lr.course.faculty_id != user.faculty_profile.faculty_id):
+            return jsonify({"status": "error", "message": "You can only review leave requests for your assigned courses."}), 403
+        data = request.get_json(silent=True) or request.form or {}
+        decision = (data.get('decision') or '').strip().capitalize()
+        if decision not in ('Approved', 'Rejected'):
+            return jsonify({"status": "error", "message": "Decision must be Approved or Rejected."}), 400
+        lr.status = decision
+        lr.review_note = (data.get('review_note') or '').strip()[:255]
+        lr.reviewed_by_user_id = user.user_id
+
+        # Automatically mark AttendanceRecord as 'Excused' on approval
+        if decision == 'Approved':
+            att_session = AttendanceSession.query.filter_by(course_id=lr.course_id, attendance_date=lr.leave_date).first()
+            if not att_session:
+                att_session = AttendanceSession(course_id=lr.course_id, attendance_date=lr.leave_date)
+                db.session.add(att_session)
+                db.session.flush()
+            rec = AttendanceRecord.query.filter_by(session_id=att_session.session_id, student_id=lr.student_id).first()
+            if rec:
+                rec.attendance_status = 'Excused'
+            else:
+                db.session.add(AttendanceRecord(session_id=att_session.session_id, student_id=lr.student_id, attendance_status='Excused'))
+
+        db.session.commit()
+        return jsonify({"status": "success", "message": f"Leave request {decision.lower()}."})
+
+    # --- CSV Exports (Faculty & Admin) ---
+    @app.route('/api/export/students.csv', methods=['GET'])
+    @role_required('Admin')
+    def export_students_csv():
+        out = io.StringIO()
+        writer = csv.writer(out)
+        writer.writerow(['Roll Number', 'Name', 'Email', 'Department', 'Program', 'Year', 'Section', 'Status'])
+        for st in Student.query.all():
+            u = st.user
+            writer.writerow([st.roll_number, u.name if u else '', u.email if u else '', st.department, st.course, st.year_of_study, st.section, 'Active' if u and u.is_active else 'Inactive'])
+        return Response(out.getvalue(), mimetype='text/csv', headers={'Content-Disposition': 'attachment; filename=students_roster.csv'})
+
+    @app.route('/api/export/attendance/<int:course_id>.csv', methods=['GET'])
+    @role_required('Faculty', 'Admin')
+    def export_attendance_csv(course_id):
+        user = get_current_user()
+        course = db.session.get(Course, course_id)
+        if not course:
+            return jsonify({"status": "error", "message": "Course not found."}), 404
+        if user.role == 'Faculty' and (not user.faculty_profile or course.faculty_id != user.faculty_profile.faculty_id):
+            return jsonify({"status": "error", "message": "Forbidden"}), 403
+        out = io.StringIO()
+        writer = csv.writer(out)
+        writer.writerow(['Course Code', 'Date', 'Roll Number', 'Student Name', 'Status'])
+        sessions = AttendanceSession.query.filter_by(course_id=course_id).order_by(AttendanceSession.attendance_date).all()
+        for sess in sessions:
+            for rec in sess.attendance_records:
+                st = rec.student
+                writer.writerow([course.course_code, sess.attendance_date.isoformat(), st.roll_number if st else '', st.user.name if st and st.user else '', rec.attendance_status])
+        return Response(out.getvalue(), mimetype='text/csv', headers={'Content-Disposition': f'attachment; filename={course.course_code}_attendance.csv'})
+
+    @app.route('/api/export/marks/<int:course_id>.csv', methods=['GET'])
+    @role_required('Faculty', 'Admin')
+    def export_marks_csv(course_id):
+        user = get_current_user()
+        course = db.session.get(Course, course_id)
+        if not course:
+            return jsonify({"status": "error", "message": "Course not found."}), 404
+        if user.role == 'Faculty' and (not user.faculty_profile or course.faculty_id != user.faculty_profile.faculty_id):
+            return jsonify({"status": "error", "message": "Forbidden"}), 403
+        out = io.StringIO()
+        writer = csv.writer(out)
+        writer.writerow(['Course Code', 'Assessment', 'Roll Number', 'Student Name', 'Obtained', 'Maximum'])
+        for a in Assessment.query.filter_by(course_id=course_id).all():
+            for mk in a.marks:
+                st = mk.student
+                writer.writerow([course.course_code, a.assessment_name, st.roll_number if st else '', st.user.name if st and st.user else '', float(mk.obtained_marks), float(a.maximum_marks)])
+        return Response(out.getvalue(), mimetype='text/csv', headers={'Content-Disposition': f'attachment; filename={course.course_code}_marks.csv'})
+
+    # --- QR Code Attendance Check-In ---
+    @app.route('/api/attendance/qr/generate', methods=['POST'])
+    @role_required('Faculty', 'Admin')
+    def generate_qr_attendance():
+        user = get_current_user()
+        data = request.get_json(silent=True) or request.form or {}
+        try:
+            course_id = int(data.get('course_id', 0))
+            att_date = date.fromisoformat((data.get('attendance_date') or date.today().isoformat()).strip())
+        except (TypeError, ValueError):
+            return jsonify({"status": "error", "message": "Valid course_id and date required."}), 400
+        course = db.session.get(Course, course_id)
+        if not course:
+            return jsonify({"status": "error", "message": "Course not found."}), 404
+        if user.role == 'Faculty' and (not user.faculty_profile or course.faculty_id != user.faculty_profile.faculty_id):
+            return jsonify({"status": "error", "message": "Forbidden"}), 403
+
+        tok = secrets.token_urlsafe(20)
+        expires = datetime.utcnow() + timedelta(minutes=15)
+        db.session.add(AttendanceToken(
+            token=tok,
+            course_id=course_id,
+            attendance_date=att_date,
+            created_by_user_id=user.user_id,
+            expires_at=expires,
+        ))
+        db.session.commit()
+        checkin_url = url_for('qr_checkin_page', token=tok, _external=True)
+        return jsonify({
+            "status": "success",
+            "token": tok,
+            "course_code": course.course_code,
+            "attendance_date": att_date.isoformat(),
+            "expires_at": expires.strftime('%I:%M %p UTC'),
+            "checkin_url": checkin_url,
+        })
+
+    @app.route('/attendance/qr/<token>', methods=['GET'])
+    @login_required
+    def qr_checkin_page(token):
+        tok_obj = AttendanceToken.query.filter_by(token=token).first()
+        expired = (not tok_obj) or (datetime.utcnow() > tok_obj.expires_at)
+        return render_template('qr_checkin.html', token_obj=tok_obj, expired=expired)
+
+    @app.route('/api/attendance/qr/checkin', methods=['POST'])
+    @role_required('Student')
+    def qr_checkin_submit():
+        user = get_current_user()
+        student = user.student_profile
+        if not student:
+            return jsonify({"status": "error", "message": "Student profile not found."}), 404
+        data = request.get_json(silent=True) or request.form or {}
+        tok = (data.get('token') or '').strip()
+        tok_obj = AttendanceToken.query.filter_by(token=tok).first()
+        if not tok_obj:
+            return jsonify({"status": "error", "message": "Invalid QR attendance token."}), 404
+        if datetime.utcnow() > tok_obj.expires_at:
+            return jsonify({"status": "error", "message": "This QR attendance code has expired."}), 400
+        if not Enrollment.query.filter_by(student_id=student.student_id, course_id=tok_obj.course_id).first():
+            return jsonify({"status": "error", "message": "You are not enrolled in this course."}), 403
+
+        att_session = AttendanceSession.query.filter_by(course_id=tok_obj.course_id, attendance_date=tok_obj.attendance_date).first()
+        if not att_session:
+            att_session = AttendanceSession(course_id=tok_obj.course_id, attendance_date=tok_obj.attendance_date)
+            db.session.add(att_session)
+            db.session.flush()
+        rec = AttendanceRecord.query.filter_by(session_id=att_session.session_id, student_id=student.student_id).first()
+        if rec:
+            rec.attendance_status = 'Present'
+        else:
+            db.session.add(AttendanceRecord(session_id=att_session.session_id, student_id=student.student_id, attendance_status='Present'))
+        db.session.commit()
+        return jsonify({
+            "status": "success",
+            "message": f"Attendance marked Present for {tok_obj.course.course_code} on {tok_obj.attendance_date.isoformat()}!"
+        })
+
+    # --- Academic Calendar ---
+    @app.route('/calendar', methods=['GET'])
+    @login_required
+    def calendar_page():
+        return render_template('student_calendar.html')
+
+    @app.route('/api/calendar', methods=['GET'])
+    @login_required
+    def get_calendar_events():
+        user = get_current_user()
+        if user.role == 'Student' and user.student_profile:
+            cids = [e.course_id for e in Enrollment.query.filter_by(student_id=user.student_profile.student_id).all()]
+        elif user.role == 'Faculty' and user.faculty_profile:
+            cids = [c.course_id for c in Course.query.filter_by(faculty_id=user.faculty_profile.faculty_id).all()]
+        else:
+            cids = [c.course_id for c in Course.query.all()]
+
+        events = []
+        if cids:
+            for a in Assignment.query.filter(Assignment.course_id.in_(cids)).order_by(Assignment.deadline).all():
+                events.append({
+                    "type": "Assignment",
+                    "title": a.title,
+                    "course_code": a.course.course_code if a.course else '',
+                    "date": a.deadline.strftime('%Y-%m-%d'),
+                    "label": a.deadline.strftime('%d %b %Y, %I:%M %p'),
+                    "color": "peach",
+                    "link": "/student/assignments" if user.role == 'Student' else "/faculty/assignments",
+                })
+            for ann in Announcement.query.filter((Announcement.course_id.is_(None)) | (Announcement.course_id.in_(cids))).order_by(Announcement.created_at.desc()).limit(25).all():
+                events.append({
+                    "type": ann.category,
+                    "title": ann.title,
+                    "course_code": ann.course.course_code if ann.course else 'ALL',
+                    "date": ann.created_at.strftime('%Y-%m-%d'),
+                    "label": ann.created_at.strftime('%d %b %Y'),
+                    "color": "lavender" if ann.category == 'Exam' else ("mint" if ann.category == 'Holiday' else "sky"),
+                    "link": "/announcements",
+                })
+        events.sort(key=lambda x: x['date'])
+        return jsonify({"status": "success", "events": events})
 
     @app.route('/api/student/dashboard', methods=['GET'])
     @role_required('Student', 'Admin')

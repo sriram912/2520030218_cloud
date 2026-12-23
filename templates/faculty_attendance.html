@@ -50,6 +50,12 @@
             <button type="button" class="btn btn-outline-primary btn-sm px-3 fw-semibold" onclick="loadStudents()">
                 <i class="bi bi-arrow-clockwise me-1"></i> Refresh Roster
             </button>
+            <button type="button" class="btn btn-dark btn-sm px-3 fw-semibold" onclick="openQrAttendanceModal()">
+                <i class="bi bi-qr-code me-1"></i> Show QR Check-In
+            </button>
+            <button type="button" class="btn btn-outline-secondary btn-sm px-3 fw-semibold" onclick="exportAttendanceCsv()">
+                <i class="bi bi-download me-1"></i> CSV
+            </button>
             <button type="button" class="btn btn-outline-success btn-sm px-3 fw-semibold" onclick="bulkSetAttendance('Present')">
                 <i class="bi bi-check-all me-1"></i> Mark All Present
             </button>
@@ -287,5 +293,65 @@
         alert.classList.remove('d-none');
         window.scrollTo({ top: 0, behavior: 'smooth' });
     }
+
+    function exportAttendanceCsv() {
+        const courseId = document.getElementById('courseSelect').value;
+        if (!courseId) {
+            showAlert('warning', 'Select a course first to export attendance CSV.');
+            return;
+        }
+        window.location.href = `/api/export/attendance/${courseId}.csv`;
+    }
+
+    async function openQrAttendanceModal() {
+        const courseId = document.getElementById('courseSelect').value;
+        const attDate = document.getElementById('dateSelect').value;
+        if (!courseId || !attDate) {
+            showAlert('warning', 'Select a course and date first to generate a QR check-in code.');
+            return;
+        }
+        try {
+            const res = await apiFetch('/api/attendance/qr/generate', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ course_id: parseInt(courseId), attendance_date: attDate })
+            });
+            const data = await res.json();
+            if (!res.ok || data.status !== 'success') {
+                showAlert('danger', data.message || 'Unable to generate QR code.');
+                return;
+            }
+            document.getElementById('qrModalCourse').textContent = `${data.course_code} • ${data.attendance_date}`;
+            document.getElementById('qrModalExpiry').textContent = `Valid until ${data.expires_at}`;
+            document.getElementById('qrModalLink').href = data.checkin_url;
+            document.getElementById('qrModalLink').textContent = data.checkin_url;
+            document.getElementById('qrModalImg').src = `https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=${encodeURIComponent(data.checkin_url)}`;
+            new bootstrap.Modal(document.getElementById('qrAttendanceModal')).show();
+        } catch (err) {
+            showAlert('danger', 'Network error generating QR code: ' + err.message);
+        }
+    }
 </script>
+
+<!-- QR Code Attendance Modal -->
+<div class="modal fade" id="qrAttendanceModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content rounded-4 border-0 shadow text-center">
+            <div class="modal-header border-0 pb-0">
+                <h5 class="modal-title fw-bold"><i class="bi bi-qr-code-scan text-primary me-2"></i>QR Attendance Check-In</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="fw-bold mb-1" id="qrModalCourse">Course</div>
+                <div class="small text-muted mb-3" id="qrModalExpiry">Expires in 15 min</div>
+                <img id="qrModalImg" src="" alt="Attendance QR Code" class="img-fluid rounded-3 border p-2 bg-white mb-3" style="width:240px;height:240px;">
+                <div class="small text-muted mb-1">Or share this check-in link:</div>
+                <a id="qrModalLink" href="#" target="_blank" class="small text-break"></a>
+            </div>
+            <div class="modal-footer border-0 pt-0 justify-content-center">
+                <button type="button" class="btn btn-primary rounded-pill px-4" data-bs-dismiss="modal">Done</button>
+            </div>
+        </div>
+    </div>
+</div>
 {% endblock %}

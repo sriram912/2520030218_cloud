@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+
+{% block title %}Leave &amp; Excuse Requests | AcademicCloud{% endblock %}
+
+{% block content %}
+<div class="indigo-hero mb-4">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 position-relative" style="z-index:1;">
+        <div>
+            <h1 class="h3 fw-bold text-white mb-1">Leave &amp; Medical Excuse Requests</h1>
+            <div class="small text-white opacity-90">Approved leaves automatically mark the attendance session as Excused</div>
+        </div>
+    </div>
+</div>
+
+<div id="leaveAlert" class="alert d-none"></div>
+
+{% if current_user.role == 'Student' %}
+<div class="erp-card p-4 mb-4" style="border-radius:20px;">
+    <h2 class="h6 fw-bold mb-3">Submit a Leave Request</h2>
+    <div class="row g-3 align-items-end">
+        <div class="col-md-3"><label class="form-label small fw-semibold">Course *</label><select id="lrCourse" class="form-select"></select></div>
+        <div class="col-md-3"><label class="form-label small fw-semibold">Date *</label><input type="date" id="lrDate" class="form-control"></div>
+        <div class="col-md-4"><label class="form-label small fw-semibold">Reason *</label><input type="text" id="lrReason" class="form-control" placeholder="e.g. Medical appointment"></div>
+        <div class="col-md-2"><button type="button" class="btn btn-primary w-100 rounded-pill btn-touch" onclick="submitLeave()">Submit</button></div>
+    </div>
+</div>
+{% endif %}
+
+<div class="erp-card p-4" style="border-radius:20px;">
+    <h2 class="h6 fw-bold mb-3">Requests History</h2>
+    <div class="table-responsive">
+        <table class="table erp-table align-middle mb-0">
+            <thead>
+                <tr>
+                    <th scope="col">Date</th>
+                    {% if current_user.role != 'Student' %}<th scope="col">Student</th>{% endif %}
+                    <th scope="col">Course</th>
+                    <th scope="col">Reason</th>
+                    <th scope="col" class="text-center">Status</th>
+                    {% if current_user.role in ['Faculty', 'Admin'] %}<th scope="col" class="text-end">Action</th>{% endif %}
+                </tr>
+            </thead>
+            <tbody id="lrBody"><tr><td colspan="6" class="text-center py-4 text-muted">Loading...</td></tr></tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+const role = {{ current_user.role|tojson }};
+document.addEventListener('DOMContentLoaded', loadLeaves);
+async function loadLeaves() {
+    const res = await apiFetch('/api/leave-requests');
+    const data = await res.json();
+    if (!res.ok || data.status !== 'success') return;
+    const sel = document.getElementById('lrCourse');
+    if (sel) sel.innerHTML = data.available_courses.map(c=>`<option value="${c.course_id}">${escapeHtml(c.course_code)} - ${escapeHtml(c.course_name)}</option>`).join('');
+    const body = document.getElementById('lrBody');
+    if (!data.requests.length) {
+        body.innerHTML = '<tr><td colspan="6" class="text-center py-4 text-muted">No leave requests found.</td></tr>';
+        return;
+    }
+    body.innerHTML = data.requests.map(r => {
+        const badge = r.status==='Approved'?'bg-success-subtle text-success':(r.status==='Rejected'?'bg-danger-subtle text-danger':'bg-warning-subtle text-dark');
+        const actions = (role==='Faculty'||role==='Admin') && r.status==='Pending'
+            ? `<button class="btn btn-sm btn-success rounded-pill px-2 me-1" onclick="reviewLeave(${r.request_id},'Approved')">Approve</button><button class="btn btn-sm btn-outline-danger rounded-pill px-2" onclick="reviewLeave(${r.request_id},'Rejected')">Reject</button>`
+            : `<span class="small text-muted">${escapeHtml(r.reviewed_by||'-')}</span>`;
+        return `<tr>
+            <td class="tabular-nums small fw-semibold">${escapeHtml(r.leave_date)}</td>
+            ${role!=='Student'?`<td><div class="fw-semibold">${escapeHtml(r.student_name)}</div><div class="small text-muted">${escapeHtml(r.roll_number)}</div></td>`:''}
+            <td><span class="code-pill">${escapeHtml(r.course_code)}</span></td>
+            <td class="small">${escapeHtml(r.reason)}</td>
+            <td class="text-center"><span class="badge rounded-pill ${badge}">${escapeHtml(r.status)}</span></td>
+            ${(role==='Faculty'||role==='Admin')?`<td class="text-end">${actions}</td>`:''}
+        </tr>`;
+    }).join('');
+}
+async function submitLeave() {
+    const res = await apiFetch('/api/leave-requests', {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({
+            course_id: document.getElementById('lrCourse').value,
+            leave_date: document.getElementById('lrDate').value,
+            reason: document.getElementById('lrReason').value
+        })
+    });
+    const data = await res.json();
+    const box = document.getElementById('leaveAlert');
+    box.className = `alert alert-${res.ok?'success':'danger'}`;
+    box.textContent = data.message || 'Done';
+    if (res.ok) { document.getElementById('lrReason').value = ''; loadLeaves(); }
+}
+async function reviewLeave(id, decision) {
+    const res = await apiFetch(`/api/leave-requests/${id}/review`, {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({ decision })
+    });
+    const data = await res.json();
+    const box = document.getElementById('leaveAlert');
+    box.className = `alert alert-${res.ok?'success':'danger'}`;
+    box.textContent = data.message || 'Updated';
+    if (res.ok) loadLeaves();
+}
+</script>
+{% endblock %}

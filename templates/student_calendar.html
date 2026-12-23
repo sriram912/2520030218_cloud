@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+
+{% block title %}Academic Calendar | AcademicCloud{% endblock %}
+
+{% block content %}
+<div class="indigo-hero mb-4">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 position-relative" style="z-index:1;">
+        <div>
+            <h1 class="h3 fw-bold text-white mb-1">Academic Calendar</h1>
+            <div class="small text-white opacity-90">Upcoming assignment deadlines, exams, holidays &amp; announcements</div>
+        </div>
+        <a href="/announcements" class="btn btn-light btn-sm rounded-pill px-3 fw-bold" style="color:#4F46E5;">Notices Board</a>
+    </div>
+</div>
+
+<div id="calList" class="d-grid gap-3">
+    <div class="erp-card p-4 text-center text-muted small">Loading events...</div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', async () => {
+    const res = await apiFetch('/api/calendar');
+    const data = await res.json();
+    const list = document.getElementById('calList');
+    if (!res.ok || data.status !== 'success' || !data.events.length) {
+        list.innerHTML = '<div class="erp-card p-5 text-center text-muted small">No upcoming events scheduled yet.</div>';
+        return;
+    }
+    list.innerHTML = data.events.map(ev => {
+        const d = new Date(ev.date + 'T00:00:00');
+        const mon = isNaN(d.getTime()) ? 'DATE' : d.toLocaleString('en-US',{month:'short'}).toUpperCase();
+        const day = isNaN(d.getTime()) ? '--' : String(d.getDate()).padStart(2,'0');
+        const chipCls = ev.color==='peach'?'peach':(ev.color==='mint'?'mint':'');
+        return `<a href="${escapeHtml(ev.link)}" class="erp-card p-3 px-4 rounded-4 d-flex align-items-center justify-content-between gap-3 text-decoration-none text-dark">
+            <div class="d-flex align-items-center gap-3 min-w-0">
+                <div class="date-chip-box ${chipCls} flex-shrink-0"><div style="font-size:0.65rem;">${mon}</div><div class="fs-5 fw-bold tabular-nums">${day}</div></div>
+                <div class="min-w-0">
+                    <div class="fw-bold text-truncate">${escapeHtml(ev.title)}</div>
+                    <div class="small text-muted">${escapeHtml(ev.course_code)} &bull; ${escapeHtml(ev.label)}</div>
+                </div>
+            </div>
+            <span class="badge rounded-pill bg-light text-dark border flex-shrink-0">${escapeHtml(ev.type)}</span>
+        </a>`;
+    }).join('');
+});
+</script>
+{% endblock %}

@@ -48,6 +48,21 @@
                         </a>
                     </div>
                     <div class="erp-nav-item">
+                        <a class="erp-nav-link {% if request.path == '/announcements' %}active{% endif %}" href="/announcements">
+                            <span class="erp-nav-link-inner"><i class="bi bi-megaphone nav-icon"></i> Notices Board</span>
+                        </a>
+                    </div>
+                    <div class="erp-nav-item">
+                        <a class="erp-nav-link {% if request.path == '/leave-requests' %}active{% endif %}" href="/leave-requests">
+                            <span class="erp-nav-link-inner"><i class="bi bi-envelope-paper nav-icon"></i> Leave Requests</span>
+                        </a>
+                    </div>
+                    <div class="erp-nav-item">
+                        <a class="erp-nav-link {% if request.path == '/calendar' %}active{% endif %}" href="/calendar">
+                            <span class="erp-nav-link-inner"><i class="bi bi-calendar-event nav-icon"></i> Academic Calendar</span>
+                        </a>
+                    </div>
+                    <div class="erp-nav-item">
                         <button class="erp-nav-link" type="button" data-bs-toggle="collapse" data-bs-target="#subAdminUsers" aria-expanded="true">
                             <span class="erp-nav-link-inner"><i class="bi bi-people nav-icon"></i> User Management</span>
                             <i class="bi bi-chevron-right erp-chevron"></i>
@@ -120,6 +135,26 @@
                         </a>
                     </div>
                     <div class="erp-nav-item">
+                        <a class="erp-nav-link {% if request.path == '/faculty/timetable' %}active{% endif %}" href="/faculty/timetable">
+                            <span class="erp-nav-link-inner"><i class="bi bi-calendar3-week nav-icon"></i> My Timetable</span>
+                        </a>
+                    </div>
+                    <div class="erp-nav-item">
+                        <a class="erp-nav-link {% if request.path == '/leave-requests' %}active{% endif %}" href="/leave-requests">
+                            <span class="erp-nav-link-inner"><i class="bi bi-envelope-paper nav-icon"></i> Leave Requests</span>
+                        </a>
+                    </div>
+                    <div class="erp-nav-item">
+                        <a class="erp-nav-link {% if request.path == '/announcements' %}active{% endif %}" href="/announcements">
+                            <span class="erp-nav-link-inner"><i class="bi bi-megaphone nav-icon"></i> Notices Board</span>
+                        </a>
+                    </div>
+                    <div class="erp-nav-item">
+                        <a class="erp-nav-link {% if request.path == '/calendar' %}active{% endif %}" href="/calendar">
+                            <span class="erp-nav-link-inner"><i class="bi bi-calendar-event nav-icon"></i> Academic Calendar</span>
+                        </a>
+                    </div>
+                    <div class="erp-nav-item">
                         <a class="erp-nav-link {% if request.path == '/faculty/marks' %}active{% endif %}" href="/faculty/marks">
                             <span class="erp-nav-link-inner"><i class="bi bi-pencil-square nav-icon"></i> Marks Management</span>
                         </a>
@@ -169,6 +204,26 @@
                     <div class="erp-nav-item">
                         <a class="erp-nav-link {% if request.path == '/student/marks' %}active{% endif %}" href="/student/marks">
                             <span class="erp-nav-link-inner"><i class="bi bi-award nav-icon"></i> Academic Performance</span>
+                        </a>
+                    </div>
+                    <div class="erp-nav-item">
+                        <a class="erp-nav-link {% if request.path == '/student/gradecard' %}active{% endif %}" href="/student/gradecard">
+                            <span class="erp-nav-link-inner"><i class="bi bi-file-earmark-medical nav-icon"></i> Grade Card &amp; CGPA</span>
+                        </a>
+                    </div>
+                    <div class="erp-nav-item">
+                        <a class="erp-nav-link {% if request.path == '/announcements' %}active{% endif %}" href="/announcements">
+                            <span class="erp-nav-link-inner"><i class="bi bi-megaphone nav-icon"></i> Notices Board</span>
+                        </a>
+                    </div>
+                    <div class="erp-nav-item">
+                        <a class="erp-nav-link {% if request.path == '/leave-requests' %}active{% endif %}" href="/leave-requests">
+                            <span class="erp-nav-link-inner"><i class="bi bi-envelope-paper nav-icon"></i> Leave Requests</span>
+                        </a>
+                    </div>
+                    <div class="erp-nav-item">
+                        <a class="erp-nav-link {% if request.path == '/calendar' %}active{% endif %}" href="/calendar">
+                            <span class="erp-nav-link-inner"><i class="bi bi-calendar-event nav-icon"></i> Academic Calendar</span>
                         </a>
                     </div>
                     <div class="erp-nav-item">

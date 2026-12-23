@@ -535,6 +535,99 @@ class PortalSecurityAndFeatureTests(unittest.TestCase):
         slot_pairs = [(e['day_index'], e['slot_index']) for e in tt_data['entries']]
         self.assertEqual(len(slot_pairs), len(set(slot_pairs)))
 
+    def test_20_extended_erp_features_end_to_end(self):
+        """31. Faculty timetable, CGPA grade card, notices, leave approval->Excused, grading feedback, CSV exports, QR attendance & calendar."""
+        from models import Submission, AttendanceRecord, AttendanceSession
+
+        # 1. Faculty Timetable & CSV Exports
+        _, fac_data = login_as(self.client, 'rsmith@university.edu')
+        f_csrf = fac_data['csrf_token']
+        self.assertEqual(self.client.get('/faculty/timetable').status_code, 200)
+        ft_res = json.loads(self.client.get('/api/faculty/timetable').data)
+        self.assertEqual(ft_res['status'], 'success')
+        self.assertGreaterEqual(ft_res['total_classes_per_week'], 1)
+        self.assertEqual(self.client.get('/api/export/attendance/1.csv').status_code, 200)
+        self.assertEqual(self.client.get('/api/export/marks/1.csv').status_code, 200)
+
+        # 2. QR Attendance Generate -> Student Check-In
+        qr_gen = json.loads(self.client.post(
+            '/api/attendance/qr/generate',
+            data=json.dumps({"course_id": 1, "attendance_date": "2026-12-20"}),
+            content_type='application/json',
+            headers={'X-CSRF-Token': f_csrf}
+        ).data)
+        self.assertEqual(qr_gen['status'], 'success')
+        qr_tok = qr_gen['token']
+
+        # 3. Admin Announcement & Students CSV
+        _, adm_data = login_as(self.client, 'admin@university.edu')
+        a_csrf = adm_data['csrf_token']
+        self.assertEqual(self.client.get('/api/export/students.csv').status_code, 200)
+        ann_res = self.client.post(
+            '/api/announcements',
+            data=json.dumps({"title": "Semester Exams", "body": "Starts next week", "category": "Exam"}),
+            content_type='application/json',
+            headers={'X-CSRF-Token': a_csrf}
+        )
+        self.assertEqual(ann_res.status_code, 201)
+        ann_id = json.loads(ann_res.data)['announcement_id']
+
+        # 4. Student views Grade Card, Notices, Calendar, checks in via QR, submits Leave Request
+        _, stu_data = login_as(self.client, 'alice.j@student.university.edu')
+        s_csrf = stu_data['csrf_token']
+        self.assertEqual(self.client.get('/student/gradecard').status_code, 200)
+        gc_data = json.loads(self.client.get('/api/student/gradecard').data)
+        self.assertIn('cgpa', gc_data)
+        self.assertEqual(self.client.get('/announcements').status_code, 200)
+        self.assertEqual(self.client.get('/calendar').status_code, 200)
+        cal_data = json.loads(self.client.get('/api/calendar').data)
+        self.assertEqual(cal_data['status'], 'success')
+
+        self.assertEqual(self.client.get(f'/attendance/qr/{qr_tok}').status_code, 200)
+        ci_res = self.client.post(
+            '/api/attendance/qr/checkin',
+            data=json.dumps({"token": qr_tok}),
+            content_type='application/json',
+            headers={'X-CSRF-Token': s_csrf}
+        )
+        self.assertEqual(ci_res.status_code, 200)
+
+        lr_res = self.client.post(
+            '/api/leave-requests',
+            data=json.dumps({"course_id": 1, "leave_date": "2026-12-21", "reason": "Medical visit"}),
+            content_type='application/json',
+            headers={'X-CSRF-Token': s_csrf}
+        )
+        self.assertEqual(lr_res.status_code, 201)
+        lr_id = json.loads(lr_res.data)['request_id']
+
+        # 5. Faculty approves leave -> Attendance automatically marked Excused
+        _, fac_data2 = login_as(self.client, 'rsmith@university.edu')
+        f_csrf2 = fac_data2['csrf_token']
+        rev_res = self.client.post(
+            f'/api/leave-requests/{lr_id}/review',
+            data=json.dumps({"decision": "Approved"}),
+            content_type='application/json',
+            headers={'X-CSRF-Token': f_csrf2}
+        )
+        self.assertEqual(rev_res.status_code, 200)
+
+        # 6. Admin cleans up test announcement
+        _, adm_data2 = login_as(self.client, 'admin@university.edu')
+        self.assertEqual(self.client.delete(f'/api/announcements/{ann_id}', headers={'X-CSRF-Token': adm_data2['csrf_token']}).status_code, 200)
+
+        # 7. Grade an existing submission if present
+        sub = Submission.query.first()
+        if sub:
+            _, f_d = login_as(self.client, 'rsmith@university.edu')
+            fb_res = self.client.post(
+                f'/api/submissions/{sub.submission_id}/feedback',
+                data=json.dumps({"score": 92, "max_score": 100, "feedback_text": "Excellent cloud diagram."}),
+                content_type='application/json',
+                headers={'X-CSRF-Token': f_d['csrf_token']}
+            )
+            self.assertEqual(fb_res.status_code, 200)
+
 
 if __name__ == '__main__':
     unittest.main()

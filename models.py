@@ -322,3 +322,78 @@ class Submission(db.Model):
 
     def __repr__(self):
         return f"<Submission Assignment:{self.assignment_id} Student:{self.student_id} Status:{self.status}>"
+
+
+# ------------------------------------------------------------------------------
+# 12. announcements Table (Campus-wide & Course-specific Notices)
+# ------------------------------------------------------------------------------
+class Announcement(db.Model):
+    __tablename__ = 'announcements'
+
+    announcement_id = db.Column(db.Integer, primary_key=True, autoincrement=True)
+    title = db.Column(db.String(150), nullable=False)
+    body = db.Column(db.Text, nullable=False)
+    category = db.Column(db.String(30), nullable=False, default='Notice')  # Notice, Exam, Holiday, Urgent
+    course_id = db.Column(db.Integer, db.ForeignKey('courses.course_id', ondelete='CASCADE'), nullable=True, index=True)
+    posted_by_user_id = db.Column(db.Integer, db.ForeignKey('users.user_id', ondelete='SET NULL'), nullable=True)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
+
+    course = db.relationship('Course', foreign_keys=[course_id])
+    posted_by = db.relationship('User', foreign_keys=[posted_by_user_id])
+
+
+# ------------------------------------------------------------------------------
+# 13. leave_requests Table (Student Medical/Leave Excuses)
+# ------------------------------------------------------------------------------
+class LeaveRequest(db.Model):
+    __tablename__ = 'leave_requests'
+
+    request_id = db.Column(db.Integer, primary_key=True, autoincrement=True)
+    student_id = db.Column(db.Integer, db.ForeignKey('students.student_id', ondelete='CASCADE'), nullable=False, index=True)
+    course_id = db.Column(db.Integer, db.ForeignKey('courses.course_id', ondelete='CASCADE'), nullable=False, index=True)
+    leave_date = db.Column(db.Date, nullable=False)
+    reason = db.Column(db.Text, nullable=False)
+    status = db.Column(db.String(20), nullable=False, default='Pending', index=True)  # Pending, Approved, Rejected
+    reviewed_by_user_id = db.Column(db.Integer, db.ForeignKey('users.user_id', ondelete='SET NULL'), nullable=True)
+    review_note = db.Column(db.String(255), nullable=True)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
+
+    student = db.relationship('Student', foreign_keys=[student_id])
+    course = db.relationship('Course', foreign_keys=[course_id])
+    reviewed_by = db.relationship('User', foreign_keys=[reviewed_by_user_id])
+
+
+# ------------------------------------------------------------------------------
+# 14. submission_feedback Table (Assignment Scores & Faculty Comments)
+# ------------------------------------------------------------------------------
+class SubmissionFeedback(db.Model):
+    __tablename__ = 'submission_feedback'
+
+    feedback_id = db.Column(db.Integer, primary_key=True, autoincrement=True)
+    submission_id = db.Column(db.Integer, db.ForeignKey('submissions.submission_id', ondelete='CASCADE'), nullable=False, unique=True, index=True)
+    score = db.Column(db.Numeric(5, 2), nullable=True)
+    max_score = db.Column(db.Numeric(5, 2), nullable=False, default=100.0)
+    feedback_text = db.Column(db.Text, nullable=True)
+    graded_by_user_id = db.Column(db.Integer, db.ForeignKey('users.user_id', ondelete='SET NULL'), nullable=True)
+    graded_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
+
+    submission = db.relationship('Submission', backref=db.backref('feedback_record', uselist=False, cascade='all, delete-orphan'))
+    graded_by = db.relationship('User', foreign_keys=[graded_by_user_id])
+
+
+# ------------------------------------------------------------------------------
+# 15. attendance_tokens Table (Short-Lived QR Attendance Check-In Tokens)
+# ------------------------------------------------------------------------------
+class AttendanceToken(db.Model):
+    __tablename__ = 'attendance_tokens'
+
+    token_id = db.Column(db.Integer, primary_key=True, autoincrement=True)
+    token = db.Column(db.String(64), unique=True, nullable=False, index=True)
+    course_id = db.Column(db.Integer, db.ForeignKey('courses.course_id', ondelete='CASCADE'), nullable=False, index=True)
+    attendance_date = db.Column(db.Date, nullable=False)
+    created_by_user_id = db.Column(db.Integer, db.ForeignKey('users.user_id', ondelete='SET NULL'), nullable=True)
+    expires_at = db.Column(db.DateTime, nullable=False)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
+
+    course = db.relationship('Course', foreign_keys=[course_id])
+    created_by = db.relationship('User', foreign_keys=[created_by_user_id])

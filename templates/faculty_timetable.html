@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+
+{% block title %}Faculty Timetable | AcademicCloud{% endblock %}
+
+{% block extra_head %}
+<style>
+    .tt-grid-table th { background: #F5F6FB; color: #1E1B4B; font-size: 0.78rem; text-transform: uppercase; text-align: center; padding: 0.85rem 0.6rem; }
+    .tt-grid-table th.tt-today { background: #EEF2FF; color: #4F46E5; border-bottom: 2px solid #4F46E5; }
+    .tt-time-cell { background: #FAFBFD; font-size: 0.76rem; font-weight: 700; color: #475569; white-space: nowrap; text-align: center; width: 112px; }
+    .tt-cell { padding: 0.45rem !important; vertical-align: top; min-width: 155px; height: 104px; background: #FFFFFF; }
+    .tt-class-card { border-radius: 14px; padding: 0.65rem 0.7rem; height: 100%; display: flex; flex-direction: column; justify-content: space-between; font-size: 0.78rem; border: 1px solid rgba(15,23,42,0.06); }
+    .tt-lunch-row td { background: #FFFBEB; color: #B45309; font-size: 0.75rem; font-weight: 700; text-align: center; padding: 0.45rem !important; text-transform: uppercase; }
+    .tt-day-pill { border-radius: 999px; font-weight: 600; font-size: 0.8rem; min-height: 38px; padding: 0.35rem 0.9rem; border: 1px solid #E2E8F0; background: #FFFFFF; color: #475569; }
+    .tt-day-pill.active { background: #4F46E5; border-color: #4F46E5; color: #FFFFFF; }
+    @media print { .erp-sidebar, .erp-topbar, .erp-footer, .mobile-bottom-nav, .no-print { display: none !important; } .erp-main { margin-left: 0 !important; padding: 0 !important; } }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="indigo-hero mb-4">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 position-relative" style="z-index:1;">
+        <div>
+            <h1 class="h3 fw-bold text-white mb-1">My Teaching Timetable</h1>
+            <div class="small text-white opacity-90" id="ftSubtitle">Loading your assigned lecture &amp; lab schedule...</div>
+        </div>
+        <div class="d-flex flex-wrap gap-2 no-print">
+            <button type="button" class="btn btn-light btn-sm rounded-pill px-3 fw-bold" style="color:#4F46E5;" onclick="window.print()"><i class="bi bi-printer me-1"></i> Print / PDF</button>
+            <a href="/faculty/dashboard" class="btn btn-sm rounded-pill px-3 fw-semibold" style="background:rgba(255,255,255,0.2);color:#fff;border:1px solid rgba(255,255,255,0.35);">Dashboard</a>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-6"><div class="pastel-tile pastel-tile-sky" style="min-height:88px;"><div class="small fw-semibold text-muted">Assigned Courses</div><div class="fs-4 fw-bold tabular-nums" style="color:#1D4ED8;" id="ftCourses">0</div></div></div>
+    <div class="col-6"><div class="pastel-tile pastel-tile-mint" style="min-height:88px;"><div class="small fw-semibold text-muted">Sessions / Week</div><div class="fs-4 fw-bold tabular-nums" style="color:#047857;" id="ftClasses">0</div></div></div>
+</div>
+
+<div class="erp-card p-3 p-lg-4 d-none d-md-block" style="border-radius:22px;">
+    <div class="table-responsive"><table class="table table-bordered align-middle mb-0 tt-grid-table"><thead><tr id="ftHead"></tr></thead><tbody id="ftBody"></tbody></table></div>
+</div>
+<div class="d-md-none">
+    <div class="d-flex gap-2 overflow-auto pb-2 mb-3 no-print" id="ftTabs"></div>
+    <div id="ftMobileList" class="d-grid gap-2"></div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+let ftData = null;
+let ftDayIdx = Math.min(Math.max(new Date().getDay() - 1, 0), 4);
+const colorMap = { lavender:'pastel-tile-lavender', mint:'pastel-tile-mint', sky:'pastel-tile-sky', peach:'pastel-tile-peach', amber:'pastel-tile-amber', teal:'pastel-tile-teal' };
+document.addEventListener('DOMContentLoaded', async () => {
+    const res = await apiFetch('/api/faculty/timetable');
+    const data = await res.json();
+    if (!res.ok || data.status !== 'success') return;
+    ftData = data;
+    document.getElementById('ftCourses').textContent = data.total_courses;
+    document.getElementById('ftClasses').textContent = data.total_classes_per_week;
+    document.getElementById('ftSubtitle').textContent = `${data.faculty.name} • ${data.faculty.department}`;
+    renderDesktop(); renderTabs(); renderMobile();
+});
+function renderDesktop() {
+    const today = new Date().getDay() - 1;
+    document.getElementById('ftHead').innerHTML = '<th>Time</th>' + ftData.days.map((d,i)=>`<th class="${i===today?'tt-today':''}">${escapeHtml(d)}</th>`).join('');
+    const map = {}; ftData.entries.forEach(e=>map[`${e.day_index}_${e.slot_index}`]=e);
+    let html = '';
+    ftData.slots.forEach((s,si)=>{
+        if (si===3) html += '<tr class="tt-lunch-row"><td colspan="6">Lunch Break (12:00 – 01:30)</td></tr>';
+        html += `<tr><td class="tt-time-cell tabular-nums">${escapeHtml(s.label)}</td>`;
+        ftData.days.forEach((_,di)=>{
+            const e = map[`${di}_${si}`];
+            html += e ? `<td class="tt-cell"><div class="tt-class-card ${colorMap[e.color]||'pastel-tile-sky'}"><div><div class="d-flex justify-content-between mb-1"><strong>${escapeHtml(e.course_code)}</strong><span class="badge rounded-pill ${e.type==='Lab'?'bg-dark text-white':'bg-white text-secondary border'}" style="font-size:0.62rem;">${escapeHtml(e.type)}</span></div><div class="fw-semibold text-truncate">${escapeHtml(e.course_name)}</div></div><div class="small text-muted mt-1"><i class="bi bi-geo-alt me-1"></i>${escapeHtml(e.room)}</div></div></td>` : '<td class="tt-cell text-center align-middle text-muted opacity-50">—</td>';
+        });
+        html += '</tr>';
+    });
+    document.getElementById('ftBody').innerHTML = html;
+}
+function renderTabs() {
+    document.getElementById('ftTabs').innerHTML = ftData.days.map((d,i)=>`<button type="button" class="tt-day-pill flex-shrink-0 ${i===ftDayIdx?'active':''}" onclick="ftDayIdx=${i};renderTabs();renderMobile();">${escapeHtml(d.slice(0,3))}</button>`).join('');
+}
+function renderMobile() {
+    const list = ftData.entries.filter(e=>e.day_index===ftDayIdx);
+    document.getElementById('ftMobileList').innerHTML = list.length ? list.map(e=>`<div class="p-3 rounded-4 border ${colorMap[e.color]||'pastel-tile-sky'}"><div class="d-flex justify-content-between align-items-center mb-1"><strong>${escapeHtml(e.course_code)} &bull; ${escapeHtml(e.course_name)}</strong><span class="badge bg-white text-dark border">${escapeHtml(e.type)}</span></div><div class="small text-muted">${escapeHtml(e.time)} &bull; ${escapeHtml(e.room)}</div></div>`).join('') : '<div class="erp-card p-4 text-center text-muted small">No classes scheduled today.</div>';
+}
+</script>
+{% endblock %}

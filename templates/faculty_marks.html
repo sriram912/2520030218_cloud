@@ -43,6 +43,9 @@
             <button type="button" class="btn btn-outline-primary btn-sm px-3 fw-semibold" onclick="loadStudentMarks()">
                 <i class="bi bi-arrow-clockwise me-1"></i> Refresh Roster
             </button>
+            <button type="button" class="btn btn-outline-secondary btn-sm px-3 fw-semibold" onclick="const cid=document.getElementById('courseSelect').value; if(cid) window.location.href=`/api/export/marks/${cid}.csv`;">
+                <i class="bi bi-download me-1"></i> Export CSV
+            </button>
             <span class="badge bg-primary fs-6 px-3 py-2" id="maxMarksBadge">Maximum: 50.00</span>
         </div>
     </div>

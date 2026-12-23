@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+
+{% block title %}Notices &amp; Announcements | AcademicCloud{% endblock %}
+
+{% block content %}
+<div class="indigo-hero mb-4">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 position-relative" style="z-index:1;">
+        <div>
+            <h1 class="h3 fw-bold text-white mb-1">Notices &amp; Announcements</h1>
+            <div class="small text-white opacity-90">Campus updates, exam alerts, holidays, and course announcements</div>
+        </div>
+        {% if current_user.role in ['Admin', 'Faculty'] %}
+        <button class="btn btn-light btn-sm rounded-pill px-3 fw-bold" style="color:#4F46E5;" data-bs-toggle="modal" data-bs-target="#newNoticeModal">
+            <i class="bi bi-megaphone-fill me-1"></i> Post Notice
+        </button>
+        {% endif %}
+    </div>
+</div>
+
+<div id="noticeAlert" class="alert d-none"></div>
+<div id="noticesList" class="d-grid gap-3">
+    <div class="erp-card p-4 text-center text-muted small">Loading announcements...</div>
+</div>
+
+{% if current_user.role in ['Admin', 'Faculty'] %}
+<div class="modal fade" id="newNoticeModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content rounded-4 border-0 shadow">
+            <div class="modal-header"><h5 class="modal-title fw-bold">Publish Announcement</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body">
+                <div class="mb-3"><label class="form-label small fw-semibold">Title *</label><input type="text" id="annTitle" class="form-control" placeholder="e.g. Midterm Exam Schedule"></div>
+                <div class="row g-2 mb-3">
+                    <div class="col-6"><label class="form-label small fw-semibold">Category</label><select id="annCategory" class="form-select"><option>Notice</option><option>Exam</option><option>Holiday</option><option>Urgent</option></select></div>
+                    <div class="col-6"><label class="form-label small fw-semibold">Audience</label><select id="annCourse" class="form-select"></select></div>
+                </div>
+                <div class="mb-2"><label class="form-label small fw-semibold">Message *</label><textarea id="annBody" rows="4" class="form-control" placeholder="Write the announcement details..."></textarea></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary btn-sm rounded-pill px-4" onclick="publishNotice()">Publish</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+const catColors = { Exam:'bg-primary-subtle text-primary', Holiday:'bg-success-subtle text-success', Urgent:'bg-danger-subtle text-danger', Notice:'bg-warning-subtle text-dark' };
+document.addEventListener('DOMContentLoaded', loadNotices);
+async function loadNotices() {
+    const res = await apiFetch('/api/announcements');
+    const data = await res.json();
+    if (!res.ok || data.status !== 'success') return;
+    const sel = document.getElementById('annCourse');
+    if (sel) {
+        const allOpt = {{ 'true' if current_user.role == 'Admin' else 'false' }} ? '<option value="">All Students (Campus-wide)</option>' : '';
+        sel.innerHTML = allOpt + data.available_courses.map(c=>`<option value="${c.course_id}">${escapeHtml(c.course_code)} - ${escapeHtml(c.course_name)}</option>`).join('');
+    }
+    const list = document.getElementById('noticesList');
+    if (!data.announcements.length) {
+        list.innerHTML = '<div class="erp-card p-5 text-center text-muted small">No announcements posted yet.</div>';
+        return;
+    }
+    list.innerHTML = data.announcements.map(a => `
+        <div class="erp-card p-4" style="border-radius:20px;">
+            <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-2">
+                <div class="d-flex align-items-center flex-wrap gap-2">
+                    <span class="badge rounded-pill ${catColors[a.category]||'bg-secondary-subtle text-dark'} px-3 py-1">${escapeHtml(a.category)}</span>
+                    <span class="code-pill">${escapeHtml(a.course_code)}</span>
+                </div>
+                <div class="d-flex align-items-center gap-2">
+                    <span class="small text-muted">${escapeHtml(a.created_at)}</span>
+                    ${a.can_delete ? `<button class="btn btn-outline-danger btn-sm py-0 px-2" onclick="removeNotice(${a.announcement_id})"><i class="bi bi-trash"></i></button>` : ''}
+                </div>
+            </div>
+            <h2 class="h5 fw-bold mb-1">${escapeHtml(a.title)}</h2>
+            <p class="text-secondary small mb-2">${escapeHtml(a.body)}</p>
+            <div class="small text-muted">Posted by <strong>${escapeHtml(a.posted_by)}</strong>${a.posted_by_role ? ' ('+escapeHtml(a.posted_by_role)+')' : ''}</div>
+        </div>
+    `).join('');
+}
+async function publishNotice() {
+    const res = await apiFetch('/api/announcements', {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({
+            title: document.getElementById('annTitle').value,
+            category: document.getElementById('annCategory').value,
+            course_id: document.getElementById('annCourse').value || null,
+            body: document.getElementById('annBody').value
+        })
+    });
+    const data = await res.json();
+    const alertBox = document.getElementById('noticeAlert');
+    alertBox.className = `alert alert-${res.ok ? 'success' : 'danger'}`;
+    alertBox.textContent = data.message || 'Done';
+    if (res.ok) {
+        bootstrap.Modal.getInstance(document.getElementById('newNoticeModal')).hide();
+        document.getElementById('annTitle').value = '';
+        document.getElementById('annBody').value = '';
+        loadNotices();
+    }
+}
+async function removeNotice(id) {
+    const res = await apiFetch(`/api/announcements/${id}`, { method:'DELETE' });
+    if (res.ok) loadNotices();
+}
+</script>
+{% endblock %}

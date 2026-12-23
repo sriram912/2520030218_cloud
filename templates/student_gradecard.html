@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+
+{% block title %}Grade Card &amp; CGPA | AcademicCloud{% endblock %}
+
+{% block extra_head %}
+<style>
+    @media print {
+        .erp-sidebar, .erp-topbar, .erp-footer, .mobile-bottom-nav, .no-print { display: none !important; }
+        .erp-main { margin-left: 0 !important; padding: 0 !important; }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="indigo-hero mb-4">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 position-relative" style="z-index:1;">
+        <div>
+            <h1 class="h3 fw-bold text-white mb-1">Official Grade Card &amp; CGPA</h1>
+            <div class="small text-white opacity-90" id="gcSubtitle">10-Point University Grading Summary</div>
+        </div>
+        <div class="d-flex gap-2 no-print">
+            <button type="button" class="btn btn-light btn-sm rounded-pill px-3 fw-bold" style="color:#4F46E5;" onclick="window.print()">
+                <i class="bi bi-printer me-1"></i> Print / Save PDF
+            </button>
+            <a href="/student/marks" class="btn btn-sm rounded-pill px-3 fw-semibold" style="background:rgba(255,255,255,0.2);color:#fff;border:1px solid rgba(255,255,255,0.35);">All Marks</a>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-6 col-md-4"><div class="pastel-tile pastel-tile-lavender" style="min-height:94px;"><div class="small fw-semibold text-muted">SGPA</div><div class="fs-2 fw-bold tabular-nums" style="color:#5B21B6;" id="gcSgpa">0.00</div></div></div>
+    <div class="col-6 col-md-4"><div class="pastel-tile pastel-tile-mint" style="min-height:94px;"><div class="small fw-semibold text-muted">CGPA (10-Point)</div><div class="fs-2 fw-bold tabular-nums" style="color:#047857;" id="gcCgpa">0.00</div></div></div>
+    <div class="col-12 col-md-4"><div class="pastel-tile pastel-tile-amber" style="min-height:94px;"><div class="small fw-semibold text-muted">Credits Graded</div><div class="fs-2 fw-bold tabular-nums" style="color:#B45309;" id="gcCredits">0</div></div></div>
+</div>
+
+<div class="erp-card p-4" style="border-radius:22px;">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 pb-3 mb-3 border-bottom">
+        <div>
+            <h2 class="h5 fw-bold mb-0" id="gcStudentName">Student Name</h2>
+            <div class="small text-muted" id="gcStudentMeta">Roll No &bull; Department &bull; Program</div>
+        </div>
+        <span class="badge bg-success-subtle text-success px-3 py-2 rounded-pill">AcademicCloud Verified</span>
+    </div>
+    <div class="table-responsive">
+        <table class="table erp-table align-middle mb-0">
+            <thead>
+                <tr>
+                    <th scope="col">Course Code</th>
+                    <th scope="col">Course Title</th>
+                    <th scope="col" class="text-center">Credits</th>
+                    <th scope="col" class="text-center">Score</th>
+                    <th scope="col" class="text-center">%</th>
+                    <th scope="col" class="text-center">Grade</th>
+                    <th scope="col" class="text-center">Points</th>
+                </tr>
+            </thead>
+            <tbody id="gcTableBody">
+                <tr><td colspan="7" class="text-center py-4 text-muted">Loading grade card...</td></tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', async () => {
+    const res = await apiFetch('/api/student/gradecard');
+    const data = await res.json();
+    if (!res.ok || data.status !== 'success') return;
+    document.getElementById('gcSgpa').textContent = data.sgpa.toFixed(2);
+    document.getElementById('gcCgpa').textContent = data.cgpa.toFixed(2);
+    document.getElementById('gcCredits').textContent = data.total_credits_graded;
+    document.getElementById('gcStudentName').textContent = data.student.name;
+    document.getElementById('gcStudentMeta').textContent = `${data.student.roll_number} • ${data.student.program} • ${data.student.department} • Year ${data.student.year_of_study} Sec ${data.student.section}`;
+    document.getElementById('gcSubtitle').textContent = `Student Memo • ${data.student.roll_number}`;
+    const body = document.getElementById('gcTableBody');
+    if (!data.courses.length) {
+        body.innerHTML = '<tr><td colspan="7" class="text-center py-4 text-muted">No courses enrolled yet.</td></tr>';
+        return;
+    }
+    body.innerHTML = data.courses.map(c => `
+        <tr>
+            <td><span class="date-chip-box d-inline-block px-2 py-1 small">${escapeHtml(c.course_code)}</span></td>
+            <td><div class="fw-semibold">${escapeHtml(c.course_name)}</div><div class="small text-muted">${escapeHtml(c.faculty_name)}</div></td>
+            <td class="text-center tabular-nums">${c.credits}</td>
+            <td class="text-center tabular-nums">${c.maximum > 0 ? `${c.obtained} / ${c.maximum}` : '—'}</td>
+            <td class="text-center tabular-nums">${c.percentage !== null ? c.percentage + '%' : 'Pending'}</td>
+            <td class="text-center"><span class="badge rounded-pill ${c.grade==='F'?'bg-danger':(c.grade==='Pending'?'bg-secondary-subtle text-dark':'bg-success-subtle text-success')}">${escapeHtml(c.grade)}</span></td>
+            <td class="text-center fw-bold tabular-nums">${c.grade_point !== null ? c.grade_point.toFixed(1) : '—'}</td>
+        </tr>
+    `).join('');
+});
+</script>
+{% endblock %}
