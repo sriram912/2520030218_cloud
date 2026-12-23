@@ -44,22 +44,34 @@
         </span>
     </div>
     <div class="row g-3">
-        <div class="col-6 col-lg-3">
-            <a href="#coursesSection" class="pastel-tile pastel-tile-lavender">
+        <div class="col-6 col-md-4">
+            <a href="/student/profile" class="pastel-tile pastel-tile-lavender">
                 <div class="d-flex justify-content-between align-items-start mb-2">
-                    <div class="pastel-icon-circle pic-lavender"><i class="bi bi-journal-bookmark-fill fs-5"></i></div>
+                    <div class="pastel-icon-circle pic-lavender"><i class="bi bi-person-fill fs-5"></i></div>
+                    <i class="bi bi-chevron-right pastel-tile-chevron"></i>
+                </div>
+                <div>
+                    <div class="fw-bold small">Profile</div>
+                    <div class="text-muted" style="font-size: 0.72rem;">View &amp; edit profile</div>
+                </div>
+            </a>
+        </div>
+        <div class="col-6 col-md-4">
+            <a href="#coursesSection" class="pastel-tile pastel-tile-sky">
+                <div class="d-flex justify-content-between align-items-start mb-2">
+                    <div class="pastel-icon-circle pic-sky"><i class="bi bi-people-fill fs-5"></i></div>
                     <span class="pastel-tile-value" id="kpiCourses">0</span>
                 </div>
                 <div class="d-flex justify-content-between align-items-end">
                     <div>
-                        <div class="fw-bold small">Enrolled Courses</div>
-                        <div class="text-muted" style="font-size: 0.72rem;">View matched faculty</div>
+                        <div class="fw-bold small">My Faculty</div>
+                        <div class="text-muted" style="font-size: 0.72rem;">Enrolled courses</div>
                     </div>
                     <i class="bi bi-chevron-right pastel-tile-chevron"></i>
                 </div>
             </a>
         </div>
-        <div class="col-6 col-lg-3">
+        <div class="col-6 col-md-4">
             <a href="/student/attendance" class="pastel-tile pastel-tile-mint">
                 <div class="d-flex justify-content-between align-items-start mb-2">
                     <div class="pastel-icon-circle pic-mint"><i class="bi bi-calendar2-check-fill fs-5"></i></div>
@@ -74,7 +86,7 @@
                 </div>
             </a>
         </div>
-        <div class="col-6 col-lg-3">
+        <div class="col-6 col-md-4">
             <a href="/student/marks" class="pastel-tile pastel-tile-amber">
                 <div class="d-flex justify-content-between align-items-start mb-2">
                     <div class="pastel-icon-circle pic-amber"><i class="bi bi-bar-chart-fill fs-5"></i></div>
@@ -89,7 +101,7 @@
                 </div>
             </a>
         </div>
-        <div class="col-6 col-lg-3">
+        <div class="col-6 col-md-4">
             <a href="/student/assignments" class="pastel-tile pastel-tile-peach">
                 <div class="d-flex justify-content-between align-items-start mb-2">
                     <div class="pastel-icon-circle pic-peach"><i class="bi bi-cloud-arrow-up-fill fs-5"></i></div>
@@ -101,6 +113,18 @@
                         <div class="text-muted" style="font-size: 0.72rem;">Tasks &amp; submissions</div>
                     </div>
                     <i class="bi bi-chevron-right pastel-tile-chevron"></i>
+                </div>
+            </a>
+        </div>
+        <div class="col-6 col-md-4">
+            <a href="#enrollModal" class="pastel-tile pastel-tile-teal" data-bs-toggle="modal" data-bs-target="#enrollModal">
+                <div class="d-flex justify-content-between align-items-start mb-2">
+                    <div class="pastel-icon-circle pic-teal"><i class="bi bi-journal-plus fs-5"></i></div>
+                    <i class="bi bi-chevron-right pastel-tile-chevron"></i>
+                </div>
+                <div>
+                    <div class="fw-bold small">Enroll</div>
+                    <div class="text-muted" style="font-size: 0.72rem;">Add new courses</div>
                 </div>
             </a>
         </div>
@@ -283,23 +307,42 @@
                 `).join('');
             }
 
-            // Assignments
+            // Assignments (Calendar Date-Chip Card Layout inspired by Reference Image 2)
             const assignBox = document.getElementById('upcomingAssignmentsList');
             if (data.assignments.length === 0) {
                 assignBox.innerHTML = '<div class="text-muted small py-3 text-center">No assignments published for your courses yet.</div>';
             } else {
-                assignBox.innerHTML = data.assignments.map(a => `
-                    <div class="p-3 bg-light rounded border d-flex justify-content-between align-items-start flex-wrap gap-2">
-                        <div class="min-w-0 flex-grow-1">
-                            <span class="code-pill">${escapeHtml(a.course_code)}</span>
-                            <span class="fw-semibold ms-1">${escapeHtml(a.title)}</span>
-                            <div class="small text-muted mt-1">Due: ${escapeHtml(a.deadline_formatted)}</div>
-                        </div>
-                        <span class="badge ${a.is_submitted ? 'bg-success' : (a.is_past_deadline ? 'bg-danger' : 'bg-warning text-dark')}">
-                            ${escapeHtml(a.submission_status)}
-                        </span>
-                    </div>
-                `).join('');
+                assignBox.innerHTML = data.assignments.map(a => {
+                    const chipClass = a.is_submitted ? 'mint' : (a.is_past_deadline ? 'peach' : '');
+                    let mon = 'DUE', day = '--';
+                    if (a.deadline) {
+                        const dt = new Date(a.deadline);
+                        if (!isNaN(dt.getTime())) {
+                            mon = dt.toLocaleString('en-US', { month: 'short' }).toUpperCase();
+                            day = String(dt.getDate()).padStart(2, '0');
+                        }
+                    }
+                    const badgeClass = a.is_submitted
+                        ? 'bg-success-subtle text-success'
+                        : (a.is_past_deadline ? 'bg-danger-subtle text-danger' : 'bg-warning-subtle text-dark');
+                    return `
+                        <a href="/student/assignments" class="p-3 bg-white rounded-4 border d-flex align-items-center justify-content-between gap-3 text-decoration-none text-dark" style="transition: transform 0.12s ease;">
+                            <div class="d-flex align-items-center gap-3 min-w-0 flex-grow-1">
+                                <div class="date-chip-box ${chipClass} flex-shrink-0">
+                                    <div style="font-size: 0.66rem; letter-spacing: 0.04em;">${escapeHtml(mon)}</div>
+                                    <div class="fs-5 fw-bold tabular-nums">${escapeHtml(day)}</div>
+                                </div>
+                                <div class="min-w-0">
+                                    <div class="fw-bold text-truncate">${escapeHtml(a.title)}</div>
+                                    <div class="small text-muted">${escapeHtml(a.course_code)} &bull; ${escapeHtml(a.deadline_formatted)}</div>
+                                </div>
+                            </div>
+                            <span class="badge rounded-pill ${badgeClass} px-3 py-1 flex-shrink-0">
+                                ${escapeHtml(a.submission_status)}
+                            </span>
+                        </a>
+                    `;
+                }).join('');
             }
 
             // Populate enroll modal
